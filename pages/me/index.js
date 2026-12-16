@@ -27,7 +27,9 @@ Page({
 
   onShow() {
     if (typeof this.getTabBar === 'function' && this.getTabBar()) this.getTabBar().sync('pages/me/index');
-    if (this.data.user && getApp().globalData.user !== this.data.user) this.apply(getApp().globalData.user);
+    // 资料在别页改过才重画（比内容不比参照，避免每次回来都重渲染造成闪烁）
+    const latest = getApp().globalData.user;
+    if (this.data.user && latest && JSON.stringify(latest) !== JSON.stringify(this.data.user)) this.apply(latest);
     this.setData({ backend: config.getBackend(), devOpenId: config.getDevOpenId() });
   },
 
