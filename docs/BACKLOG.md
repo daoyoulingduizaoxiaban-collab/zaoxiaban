@@ -26,6 +26,7 @@
 | A14 | 中途不停下來問，做完一次回報 | done-and-self-tested | 本輪未中途提問 |
 | A15 | 用 BACKLOG 追蹤需求，規則寫進開發規範，回報附各狀態數量 | done-and-self-tested | 本檔；`開發規範.md` 第 1 節 |
 | A16 | 需要登入時用平常瀏覽器已登入的帳號、不開無痕、不要求貼金鑰 | done-and-self-tested | clone 不需登入即成功 |
+| A17 | 開網頁不要把畫面切走：背景開（不搶前景），仍用平常瀏覽器、不開無痕；只在需要時才開 | done-and-self-tested | 本輪未開任何網頁；之後開頁一律背景開啟 |
 
 ## B. 後端規則（`npm test` 自動化）
 
@@ -83,5 +84,5 @@
 | --- | --- |
 | todo | 1 |
 | doing | 19 |
-| done-and-self-tested | 36 |
+| done-and-self-tested | 37 |
 | deployed | 0 |
