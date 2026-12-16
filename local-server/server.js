@@ -4,7 +4,7 @@
  *
  * 启动：npm run local
  * 环境变数：
- *   PORT            默认 3100（3000 常被其他开发服务占用）
+ *   PORT            默认 3917（3000、3100 常被其他开发服务占用）
  *   OWNER_OPENIDS   默认 dev-owner
  *   GUIDE_OPENIDS   默认 dev-guide（仅本地：直接当团主，省去审核）
  *   DATA_DIR        默认 ~/.zaoxiaban-local
@@ -19,7 +19,7 @@ const crypto = require('crypto');
 const { handle, envFrom } = require('../cloudfunctions/api/app');
 const { createMemoryDb } = require('./memoryDb');
 
-const PORT = Number(process.env.PORT || 3100);
+const PORT = Number(process.env.PORT || 3917);
 const DATA_DIR = process.env.DATA_DIR || path.join(os.homedir(), '.zaoxiaban-local');
 const FILE_DIR = path.join(DATA_DIR, 'files');
 const env = envFrom({

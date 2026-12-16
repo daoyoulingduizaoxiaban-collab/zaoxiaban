@@ -43,6 +43,8 @@ view, text, input, textarea, button { box-sizing: border-box; }
 /* 按钮 */
 .btn { display: inline-flex; align-items: center; justify-content: center; height: 72rpx; padding: 0 28rpx; border-radius: 999rpx; font-size: 28rpx; background: #fff; color: var(--primary); border: 2rpx solid var(--primary); margin: 0; line-height: 1; }
 .btn::after { border: none; }
+button.btn:not([size=mini]) { width: auto; margin: 0; font-weight: 500; }
+button.btn.block:not([size=mini]) { width: 100%; }
 .btn.primary { background: var(--primary); color: #fff; }
 .btn.danger { color: var(--danger); border-color: var(--danger); }
 .btn.small { height: 56rpx; padding: 0 22rpx; font-size: 24rpx; }
@@ -69,8 +71,8 @@ view, text, input, textarea, button { box-sizing: border-box; }
 .segment { display: flex; background: #fff; border-radius: 999rpx; padding: 6rpx; margin-bottom: 20rpx; }
 .segment-item { flex: 1; text-align: center; padding: 12rpx 0; border-radius: 999rpx; color: var(--sub); }
 .segment-item.on { background: var(--primary); color: #fff; }
-.chips { display: flex; gap: 12rpx; white-space: nowrap; margin-bottom: 20rpx; }
-.chip { padding: 8rpx 24rpx; border-radius: 999rpx; background: #fff; color: var(--sub); font-size: 24rpx; }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 12rpx; white-space: nowrap; margin-bottom: 20rpx; }
+.chip { flex-shrink: 0; line-height: 1.4; padding: 8rpx 24rpx; border-radius: 999rpx; background: #fff; color: var(--sub); font-size: 24rpx; }
 .chip.on { background: var(--primary-light); color: var(--primary); font-weight: 600; }
 .search { display: flex; align-items: center; background: #fff; border-radius: 999rpx; padding: 0 28rpx; height: 72rpx; margin-bottom: 20rpx; }
 .search input { flex: 1; }

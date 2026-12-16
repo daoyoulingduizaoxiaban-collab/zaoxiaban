@@ -8,9 +8,9 @@
       <input placeholder="搜索姓名、手机、团单、单号" placeholder-class="placeholder" value="{{keyword}}" confirm-type="search" bindinput="onKeyword" bindconfirm="onSearch" />
       <text class="link" bindtap="onSearch">搜索</text>
     </view>
-    <scroll-view scroll-x enable-flex class="chips">
+    <view class="chips">
       <view wx:for="{{filters}}" wx:key="key" class="chip {{status === item.key ? 'on' : ''}}" data-key="{{item.key}}" bindtap="onFilter">{{item.text}}</view>
-    </scroll-view>
+    </view>
   </block>
 
   <page-state state="{{state}}" text="{{stateText}}" bind:retry="onRetry" />

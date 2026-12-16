@@ -57,9 +57,9 @@
   </view>
 
   <view class="section-title">客户订单</view>
-  <scroll-view scroll-x enable-flex class="chips">
+  <view class="chips">
     <view wx:for="{{filters}}" wx:key="key" class="chip {{status === item.key ? 'on' : ''}}" data-key="{{item.key}}" bindtap="onFilter">{{item.text}}</view>
-  </scroll-view>
+  </view>
   <page-state state="{{state}}" text="{{stateText}}" bind:retry="onOrdersRetry" />
   <block wx:if="{{state === 'ready'}}">
     <order-card wx:for="{{list}}" wx:key="id" order="{{item}}" show-customer />
