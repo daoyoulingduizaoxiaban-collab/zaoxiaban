@@ -1,6 +1,0 @@
-{
-  "usingComponents": {
-    "nav": "/components/nav/index",
-    "page-state": "/components/page-state/index"
-  }
-}

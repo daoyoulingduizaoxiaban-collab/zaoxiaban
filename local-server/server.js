@@ -1,107 +1,117 @@
 /**
- * 本地后端：用 wx-server-sdk 垫片直接运行 cloudfunctions/* 的原始源码。
- * 客户端 config.dataBackend='local' 时，wx.request 到这里，形状与 wx.cloud.callFunction 对齐。
+ * 本地后端：直接跑 cloudfunctions/api/app.js（与云端同一份业务程式），资料存在专案外的 JSON 档。
+ * 给只有云开发免费版、想在本机完整测试的情况用。
  *
- * 启动： node local-server/server.js
- * 环境变量：
- *   PORT              监听端口，默认 3000
- *   OWNER_OPENIDS     owner 白名单（逗号分隔），默认 dev-owner-openid
- *   LOCAL_DB_FILE     数据库 JSON 路径，默认 ~/.dao-you-ling-local-server/dev.json（故意放项目目录外，避免触发开发者工具自动编译）
+ * 启动：npm run local
+ * 环境变数：
+ *   PORT            默认 3000
+ *   OWNER_OPENIDS   默认 dev-owner
+ *   GUIDE_OPENIDS   默认 dev-guide（仅本地：直接当团主，省去审核）
+ *   DATA_DIR        默认 ~/.zaoxiaban-local
+ *
+ * 身分：小程序在「我的 → 开发工具」选测试身分，经 x-dev-openid 标头带过来。
  */
 const http = require('http');
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
-const Module = require('module');
+const crypto = require('crypto');
+const { handle, envFrom } = require('../cloudfunctions/api/app');
+const { createMemoryDb } = require('./memoryDb');
 
-// 云函数在 module load 时读取这些 env，必须先设置再 require
-process.env.APP_ENV = process.env.APP_ENV || 'DEV';
-process.env.ALLOW_ROLE_PREVIEW = process.env.ALLOW_ROLE_PREVIEW || 'true';
-process.env.OWNER_OPENIDS = process.env.OWNER_OPENIDS || 'dev-owner-openid';
-process.env.ADMIN_OPENIDS = process.env.ADMIN_OPENIDS || '';
+const PORT = Number(process.env.PORT || 3000);
+const DATA_DIR = process.env.DATA_DIR || path.join(os.homedir(), '.zaoxiaban-local');
+const FILE_DIR = path.join(DATA_DIR, 'files');
+const env = envFrom({
+  OWNER_OPENIDS: process.env.OWNER_OPENIDS || 'dev-owner',
+  ADMIN_OPENIDS: process.env.ADMIN_OPENIDS || '',
+  GUIDE_OPENIDS: process.env.GUIDE_OPENIDS || 'dev-guide',
+}, { allowGuideList: true });
 
-// 把 require('wx-server-sdk') 劫持为本地垫片
-const shim = require('./wxShim');
-const origLoad = Module._load;
-Module._load = function patched(request, parent, isMain) {
-  if (request === 'wx-server-sdk') return shim;
-  return origLoad.call(this, request, parent, isMain);
+const db = createMemoryDb({ file: path.join(DATA_DIR, 'db.json') });
+
+const send = (res, code, body, type = 'application/json; charset=utf-8') => {
+  res.writeHead(code, { 'Content-Type': type, 'Access-Control-Allow-Origin': '*' });
+  res.end(type.startsWith('application/json') ? JSON.stringify(body) : body);
 };
 
-const CF = path.join(__dirname, '..', 'cloudfunctions');
-const cloudFns = {
-  authLogin: require(path.join(CF, 'authLogin', 'index.js')),
-  businessData: require(path.join(CF, 'businessData', 'index.js')),
-};
-
-// 请求串行化：避免并发请求互相污染 getWXContext
-let chain = Promise.resolve();
-const serialize = (task) => {
-  const run = chain.then(task, task);
-  chain = run.catch(() => {}); // 保持链条存活，即使本次出错
-  return run;
-};
-
-const readBody = req => new Promise((resolve) => {
-  let raw = '';
-  req.on('data', (c) => { raw += c; });
-  req.on('end', () => {
-    try { resolve(raw ? JSON.parse(raw) : {}); } catch (e) { resolve({}); }
-  });
+const readBody = req => new Promise((resolve, reject) => {
+  const chunks = [];
+  req.on('data', c => chunks.push(c));
+  req.on('end', () => resolve(Buffer.concat(chunks)));
+  req.on('error', reject);
 });
 
-const send = (res, code, obj) => {
-  res.writeHead(code, {
-    'Content-Type': 'application/json; charset=utf-8',
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': '*',
-    'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
-  });
-  res.end(JSON.stringify(obj));
+/** 极简 multipart 解析：只取第一个档案栏位（wx.uploadFile 一次只传一个档）。 */
+const parseMultipartFile = (buf, contentType) => {
+  const m = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(contentType || '');
+  if (!m) return null;
+  const boundary = Buffer.from(`--${m[1] || m[2]}`);
+  let start = buf.indexOf(boundary);
+  while (start >= 0) {
+    const next = buf.indexOf(boundary, start + boundary.length);
+    if (next < 0) break;
+    const part = buf.slice(start + boundary.length + 2, next - 2);
+    const headerEnd = part.indexOf('\r\n\r\n');
+    const header = part.slice(0, headerEnd).toString();
+    const fileMatch = /filename="([^"]*)"/i.exec(header);
+    if (fileMatch) return { filename: fileMatch[1], data: part.slice(headerEnd + 4) };
+    start = next;
+  }
+  return null;
+};
+
+const ALLOWED_EXT = ['.png', '.jpg', '.jpeg', '.gif', '.webp'];
+const MIME = {
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp',
 };
 
 const server = http.createServer(async (req, res) => {
-  if (req.method === 'OPTIONS') return send(res, 200, {});
-  const url = req.url || '';
+  try {
+    const url = new URL(req.url, `http://localhost:${PORT}`);
 
-  if (req.method === 'GET' && url === '/health') return send(res, 200, { ok: true });
-
-  if (req.method === 'POST' && url === '/reset') {
-    shim.__resetStore();
-    return send(res, 200, { ok: true });
-  }
-
-  if (req.method === 'POST' && url === '/log') {
-    const body = await readBody(req);
-    console.log('[client]', JSON.stringify(body));
-    return send(res, 200, { ok: true });
-  }
-
-  if (req.method === 'POST' && url.startsWith('/fn/')) {
-    const name = url.slice('/fn/'.length);
-    const fn = cloudFns[name];
-    if (!fn || typeof fn.main !== 'function') return send(res, 404, { error: `未知云函数: ${name}` });
-    const body = await readBody(req);
-    const openId = body.openId || process.env.OWNER_OPENIDS.split(',')[0];
-    const ev = body.event || {};
-    console.log(`[req] ${name} ${ev.resource || ''}.${ev.action || ''} openId=${openId}`);
-    // 模拟 wx.cloud.callFunction：result 即云函数 main 的返回
-    let result;
-    try {
-      result = await serialize(async () => {
-        shim.__setContext({ OPENID: openId, UNIONID: body.unionId || '' });
-        return fn.main(body.event || {});
-      });
-    } catch (err) {
-      result = { success: false, error: (err && err.message) || '本地后端执行失败' };
+    if (req.method === 'POST' && url.pathname === '/api') {
+      const body = JSON.parse((await readBody(req)).toString() || '{}');
+      const openId = String(req.headers['x-dev-openid'] || 'dev-owner');
+      return send(res, 200, await handle({
+        openId, action: body.action, data: body.data, db, env,
+      }));
     }
-    return send(res, 200, { result });
+
+    if (req.method === 'POST' && url.pathname === '/upload') {
+      const file = parseMultipartFile(await readBody(req), req.headers['content-type']);
+      const ext = file ? path.extname(file.filename).toLowerCase() : '';
+      if (!file || !ALLOWED_EXT.includes(ext)) return send(res, 400, { ok: false, error: '只支持图片' });
+      fs.mkdirSync(FILE_DIR, { recursive: true });
+      const name = crypto.randomBytes(8).toString('hex') + ext;
+      fs.writeFileSync(path.join(FILE_DIR, name), file.data);
+      return send(res, 200, { ok: true, url: `http://localhost:${PORT}/files/${name}` });
+    }
+
+    if (req.method === 'GET' && url.pathname.startsWith('/files/')) {
+      const name = path.basename(url.pathname);
+      const full = path.join(FILE_DIR, name);
+      if (!fs.existsSync(full)) return send(res, 404, { ok: false });
+      return send(res, 200, fs.readFileSync(full), MIME[path.extname(name)] || 'application/octet-stream');
+    }
+
+    if (req.method === 'POST' && url.pathname === '/dev/reset') {
+      db.reset();
+      fs.rmSync(FILE_DIR, { recursive: true, force: true });
+      return send(res, 200, { ok: true });
+    }
+
+    return send(res, 404, { ok: false, error: 'not found' });
+  } catch (err) {
+    console.error(err);
+    return send(res, 500, { ok: false, error: '本地服务出错' });
   }
-
-  return send(res, 404, { error: 'not found' });
 });
 
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
-  console.log(`[local-server] 已启动 http://localhost:${PORT}`);
-  console.log(`[local-server] owner 白名单: ${process.env.OWNER_OPENIDS}`);
-  console.log(`[local-server] 数据库: ${process.env.LOCAL_DB_FILE || path.join(require('os').homedir(), '.dao-you-ling-local-server', 'dev.json')}`);
-});
+if (require.main === module) {
+  server.listen(PORT, () => {
+    console.log(`本地后端已启动：http://localhost:${PORT}（资料：${DATA_DIR}）`);
+  });
+}
+
+module.exports = { server };

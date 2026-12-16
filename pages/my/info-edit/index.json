@@ -1,7 +1,0 @@
-{
-  "navigationStyle": "custom",
-  "usingComponents": {
-    "nav": "/components/nav",
-    "sub-nav": "/components/sub-nav/index"
-  }
-}
