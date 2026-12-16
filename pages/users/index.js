@@ -91,7 +91,7 @@ Page({
 
   onApprove(e) {
     const { i } = e.currentTarget.dataset;
-    this.act(i, 'users.review', { approve: true }, `通过「${this.data.list[i].guideApplication.realName}」的团主申请？`);
+    return this.act(i, 'users.review', { approve: true }, `通过「${this.data.list[i].guideApplication.realName}」的团主申请？`);
   },
 
   async onReject(e) {
@@ -99,7 +99,7 @@ Page({
     const remark = await ui.prompt('拒绝申请', '请写原因，申请人会看到');
     if (remark === null) return;
     if (!remark) return ui.fail('请填写拒绝原因');
-    this.act(i, 'users.review', { approve: false, remark });
+    return this.act(i, 'users.review', { approve: false, remark });
   },
 
   onMore(e) {

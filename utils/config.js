@@ -1,6 +1,6 @@
 // 环境与资料后端设定。云环境 ID 全站只在这里出现一次（决策 2）。
 const CLOUD_ENV_ID = 'cloud1-3gwlqssy1f1972a9';
-const LOCAL_BASE_URL = 'http://localhost:3000';
+const LOCAL_BASE_URL = 'http://localhost:3100';
 
 const BACKEND_KEY = 'zx_backend';
 const DEV_OPENID_KEY = 'zx_dev_openid';

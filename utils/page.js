@@ -14,6 +14,8 @@ const boot = async (page, need) => {
     return null;
   }
   const user = res.data;
+  // 登录完成后依角色重画底部导览（首次打开时导览在登录前就渲染了）
+  if (typeof page.getTabBar === 'function' && page.getTabBar() && page.route) page.getTabBar().sync(page.route);
   if (user.status === 'disabled') {
     page.setData({ state: 'disabled', stateText: `账号已停用${user.disabledRemark ? `（${user.disabledRemark}）` : ''}\n请联系管理员` });
     return null;

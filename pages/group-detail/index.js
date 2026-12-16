@@ -108,7 +108,7 @@ Page({
     if (!res.ok) return ui.fail(res.error);
     ui.ok('update');
     getApp().markDirty('groups');
-    this.loadGroup();
+    await this.loadGroup();
   },
 
   async onQr() {
