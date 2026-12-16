@@ -149,18 +149,13 @@ async function main() {
   let mp;
   try {
     const fixtures = await seed();
-    mp = await automator.launch({
-      cliPath: '/Applications/wechatwebdevtools.app/Contents/MacOS/cli',
-      projectPath: path.resolve(__dirname, '../..'),
-    });
+    // 只連到已在背景開好的開發者工具（npm run e2e:start），不每次重新啟動，避免搶走畫面
+    mp = await automator.connect({ wsEndpoint: 'ws://localhost:' + (process.env.E2E_PORT || 9420) });
     await run(mp, fixtures, report);
   } catch (err) {
     report.failures.push({ error: err.message });
   } finally {
-    if (mp) {
-      try { await mp.close(); }
-      catch (err) { report.failures.push({ close: err.message }); }
-    }
+    if (mp) await mp.disconnect();
     report.fail = report.failures.length;
     console.log(JSON.stringify(report));
     if (report.fail) process.exitCode = 1;

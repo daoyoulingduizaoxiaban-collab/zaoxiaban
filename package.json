@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "e2e": "node test/e2e/smoke.js",
-    "local": "node local-server/server.js"
+    "local": "node local-server/server.js",
+    "e2e:start": "sh scripts/e2e-start.sh"
   },
   "license": "MIT",
   "devDependencies": {
