@@ -5,7 +5,11 @@
   "description": "导游领队早下班 微信小程序",
   "scripts": {
     "test": "node --test test/*.test.js",
+    "e2e": "node test/e2e/smoke.js",
     "local": "node local-server/server.js"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "miniprogram-automator": "^0.13.0"
+  }
 }
