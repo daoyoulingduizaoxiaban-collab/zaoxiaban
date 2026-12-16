@@ -71,4 +71,4 @@ const chooseAndUpload = async (count, folder) => {
   }
 };
 
-module.exports = { call, chooseAndUpload };
+module.exports = { call, uploadImage, chooseAndUpload };

@@ -1,0 +1,99 @@
+<page-state state="{{state}}" text="{{stateText}}" bind:retry="onRetry" />
+<view class="wrap" wx:if="{{state === 'ready'}}">
+  <view class="card head">
+    <view class="between">
+      <text class="tag {{order.tone}} big-tag">{{order.statusText}}</text>
+      <text class="price big">{{order.totalText}}</text>
+    </view>
+    <view class="notice danger mt" wx:if="{{order.rejectRemark}}">团主退回了付款声明：{{order.rejectRemark}}</view>
+    <view class="notice mt" wx:if="{{order.status === 'cancelled' && order.cancelRemark}}">取消原因：{{order.cancelRemark}}</view>
+    <view class="notice info mt" wx:if="{{order.proxy}}">由团主 {{order.proxyByName}} 代客下单（客户本人看不到这笔订单）</view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">
+      <text class="flex1 ellipsis">{{order.groupTitle}}</text>
+      <text class="link small-link" bindtap="onGroup">查看团单 ›</text>
+    </view>
+    <view class="notice" wx:if="{{order.groupDeleted}}">团单已删除，订单仍保留</view>
+    <view class="item" wx:for="{{order.items}}" wx:key="productId">
+      <text class="flex1">{{item.title}} × {{item.qty}}</text>
+      <text>{{item.amountText}}</text>
+    </view>
+    <view class="item total-row"><text class="flex1">合计</text><text class="price">{{order.totalText}}</text></view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">下单资料</view>
+    <view class="kv"><text class="k">姓名</text><text>{{order.customerName}}</text></view>
+    <view class="kv"><text class="k">手机</text><text class="{{order.canManage ? 'link' : ''}}" bindtap="onCall">{{order.customerPhone}}</text></view>
+    <view class="kv" wx:if="{{order.remark}}"><text class="k">备注</text><text class="pre flex1">{{order.remark}}</text></view>
+    <view class="kv"><text class="k">单号</text><text bindtap="onCopyNo">{{order.no}} <text class="sub">复制</text></text></view>
+    <view class="kv"><text class="k">下单时间</text><text>{{order.timeText}}</text></view>
+  </view>
+
+  <view class="card" wx:if="{{order.payment}}">
+    <view class="card-title">付款资料</view>
+    <view class="kv"><text class="k">付款方式</text><text>{{order.payment.method}}</text></view>
+    <view class="kv"><text class="k">{{order.status === 'paid' ? '实收金额' : '声明金额'}}</text><text>{{order.status === 'paid' ? order.paidText : order.payment.amountText}}</text></view>
+    <view class="kv" wx:if="{{order.payment.note}}"><text class="k">备注</text><text class="pre flex1">{{order.payment.note}}</text></view>
+    <view class="kv"><text class="k">凭证</text>
+      <view wx:if="{{order.payment.proofs.length}}" class="thumbs">
+        <view class="thumb" wx:for="{{order.payment.proofs}}" wx:key="*this">
+          <image src="{{item}}" mode="aspectFill" data-urls="{{order.payment.proofs}}" data-url="{{item}}" bindtap="onPreview" />
+        </view>
+      </view>
+      <text wx:else class="sub">未上传凭证</text>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">处理记录</view>
+    <view class="hist" wx:for="{{order.history}}" wx:key="at">
+      <view class="between"><text class="strong">{{item.action}}</text><text class="sub">{{item.timeText}}</text></view>
+      <view class="sub">{{item.role}} {{item.by}}<text wx:if="{{item.amountText}}"> · {{item.amountText}}</text><text wx:if="{{item.note}}"> · {{item.note}}</text></view>
+    </view>
+  </view>
+</view>
+
+<view class="bottom-bar" wx:if="{{state === 'ready' && (order.actions.declare || order.actions.withdraw || order.actions.cancelSelf || order.actions.confirm || order.actions.reject || order.actions.cancel)}}">
+  <button wx:if="{{order.actions.cancelSelf}}" class="btn danger" bindtap="onCancelSelf">取消订单</button>
+  <button wx:if="{{order.actions.withdraw}}" class="btn" bindtap="onWithdraw">撤回声明</button>
+  <button wx:if="{{order.actions.cancel}}" class="btn danger" bindtap="onCancel">取消</button>
+  <button wx:if="{{order.actions.reject}}" class="btn" bindtap="onReject">退回</button>
+  <view class="flex1"></view>
+  <button wx:if="{{order.actions.declare}}" class="btn primary" bindtap="openDeclare">我已付款</button>
+  <button wx:if="{{order.actions.confirm}}" class="btn primary" bindtap="openConfirm">{{order.status === 'unpaid' ? '登记收款' : '确认收款'}}</button>
+</view>
+
+<view class="mask" wx:if="{{panel}}" bindtap="closePanel">
+  <view class="sheet" catchtap="noop">
+    <view class="card-title">{{panel === 'declare' ? '声明已付款' : (order.status === 'unpaid' ? '登记收款' : '确认收款')}}</view>
+    <block wx:if="{{panel === 'declare' || order.status === 'unpaid'}}">
+      <view class="sub mb">付款方式</view>
+      <view class="wrap-row mb">
+        <view wx:for="{{methods}}" wx:key="*this" class="chip bordered {{pay.method === item ? 'on' : ''}}" data-m="{{item}}" bindtap="onMethod">{{item}}</view>
+      </view>
+    </block>
+    <view class="field">
+      <text class="field-label req">{{panel === 'declare' ? '付款金额' : '实收金额'}}</text>
+      <input class="field-input" type="digit" value="{{pay.amount}}" data-key="amount" bindinput="onPayInput" />
+      <text class="sub">元</text>
+    </view>
+    <view class="field-col">
+      <text>备注</text>
+      <textarea class="textarea" maxlength="100" placeholder="选填" placeholder-class="placeholder" value="{{pay.note}}" data-key="note" bindinput="onPayInput" />
+    </view>
+    <view class="field-col" wx:if="{{panel === 'declare'}}">
+      <text>付款凭证 <text class="sub">选填，最多 3 张</text></text>
+      <view class="thumbs mt">
+        <view class="thumb" wx:for="{{pay.proofs}}" wx:key="*this">
+          <image src="{{item}}" mode="aspectFill" />
+          <view class="thumb-del" data-i="{{index}}" catchtap="onDelProof">×</view>
+        </view>
+        <view class="thumb thumb-add" wx:if="{{pay.proofs.length < 3}}" bindtap="onAddProof">＋</view>
+      </view>
+    </view>
+    <button class="btn primary block mt" disabled="{{busy}}" bindtap="onSubmitPanel">{{busy ? '提交中…' : '确定'}}</button>
+  </view>
+</view>

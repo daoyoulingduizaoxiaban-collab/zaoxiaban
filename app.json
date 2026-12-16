@@ -1,0 +1,42 @@
+{
+  "pages": [
+    "pages/orders/index",
+    "pages/groups/index",
+    "pages/me/index",
+    "pages/order-create/index",
+    "pages/order-detail/index",
+    "pages/group-detail/index",
+    "pages/group-edit/index",
+    "pages/profile/index",
+    "pages/guide-apply/index",
+    "pages/users/index",
+    "pages/providers/index",
+    "pages/provider-edit/index",
+    "pages/logs/index"
+  ],
+  "tabBar": {
+    "custom": true,
+    "color": "#7a8a8c",
+    "selectedColor": "#0e7c86",
+    "backgroundColor": "#ffffff",
+    "list": [
+      { "pagePath": "pages/groups/index", "text": "团单" },
+      { "pagePath": "pages/orders/index", "text": "订单" },
+      { "pagePath": "pages/me/index", "text": "我的" }
+    ]
+  },
+  "window": {
+    "navigationBarBackgroundColor": "#0e7c86",
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "早下班",
+    "backgroundColor": "#f4f6f6",
+    "backgroundTextStyle": "dark"
+  },
+  "usingComponents": {
+    "page-state": "/components/state/index",
+    "order-card": "/components/order-card/index"
+  },
+  "lazyCodeLoading": "requiredComponents",
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

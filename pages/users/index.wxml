@@ -1,0 +1,48 @@
+<view class="wrap">
+  <block wx:if="{{user}}">
+    <view class="segment">
+      <view class="segment-item {{tab === 'pending' ? 'on' : ''}}" data-tab="pending" bindtap="onTab">待审核</view>
+      <view class="segment-item {{tab === 'all' ? 'on' : ''}}" data-tab="all" bindtap="onTab">全部用户</view>
+    </view>
+    <view class="search">
+      <input placeholder="搜索昵称、姓名、手机" placeholder-class="placeholder" value="{{keyword}}" confirm-type="search" bindinput="onKeyword" bindconfirm="onSearch" />
+      <text class="link" bindtap="onSearch">搜索</text>
+    </view>
+  </block>
+
+  <page-state state="{{state}}" text="{{stateText}}" bind:retry="onRetry" />
+  <block wx:if="{{state === 'ready'}}">
+    <view class="card" wx:for="{{list}}" wx:key="id">
+      <view class="between">
+        <view class="strong flex1 ellipsis">{{item.displayName}}</view>
+        <view class="row gap">
+          <text class="tag info">{{item.roleLabel}}</text>
+          <text class="tag danger" wx:if="{{item.statusText}}">{{item.statusText}}</text>
+          <text class="tag warn" wx:if="{{item.appText}}">{{item.appText}}</text>
+        </view>
+      </view>
+      <view class="sub mt" wx:if="{{item.phone || item.contactPhone}}">手机 {{item.phone || item.contactPhone}}</view>
+      <view class="sub" wx:if="{{item.expiresText}}">{{item.expiresText}}</view>
+      <view class="sub" wx:if="{{item.status === 'disabled' && item.disabledRemark}}">停用原因：{{item.disabledRemark}}</view>
+
+      <view class="apply" wx:if="{{item.guideApplication.status === 'pending'}}">
+        <view>申请人：{{item.guideApplication.realName}} · {{item.guideApplication.phone}}</view>
+        <view class="sub" wx:if="{{item.guideApplication.note}}">说明：{{item.guideApplication.note}}</view>
+        <view class="sub">提交于 {{item.submittedText}}</view>
+      </view>
+
+      <view class="row gap mt" wx:if="{{item.canManage}}">
+        <block wx:if="{{item.guideApplication.status === 'pending'}}">
+          <button class="btn small primary" data-i="{{index}}" bindtap="onApprove">通过</button>
+          <button class="btn small danger" data-i="{{index}}" bindtap="onReject">拒绝</button>
+        </block>
+        <picker wx:if="{{item.hasGuide}}" mode="date" start="{{today}}" data-i="{{index}}" bindchange="onExpire">
+          <view class="btn small">设团主期限</view>
+        </picker>
+        <button class="btn small" data-i="{{index}}" bindtap="onMore">更多操作</button>
+      </view>
+      <view class="sub mt" wx:else>不可变更</view>
+    </view>
+    <view class="load-more">{{loadingMore ? '加载中…' : (hasMore ? '上拉加载更多' : '没有更多了')}}</view>
+  </block>
+</view>

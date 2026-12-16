@@ -1,0 +1,6 @@
+.summary { background: linear-gradient(135deg, #0e7c86, #149aa6); color: #fff; }
+.summary .stat-label { color: rgba(255, 255, 255, 0.8); }
+.summary .stat-num.hot { color: #ffd59e; }
+.gc-title { font-size: 30rpx; }
+.gc-hover { background: #f8fafa; }
+.hot { color: #f08a24; }

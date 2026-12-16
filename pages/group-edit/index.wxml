@@ -1,0 +1,80 @@
+<page-state state="{{state}}" text="{{stateText}}" bind:retry="onRetry" />
+<view class="wrap" wx:if="{{state === 'ready'}}">
+  <view class="card">
+    <view class="field">
+      <text class="field-label req">团单名称</text>
+      <input class="field-input" maxlength="20" placeholder="最多 20 字" placeholder-class="placeholder" value="{{form.title}}" data-key="title" bindinput="onInput" />
+    </view>
+    <view class="field">
+      <text class="field-label req">出团时间</text>
+      <picker mode="date" start="{{mode === 'edit' ? '' : today}}" value="{{form.departDate}}" data-key="departDate" bindchange="onPicker">
+        <view class="pick {{form.departDate ? '' : 'placeholder'}}">{{form.departDate || '选择日期'}}</view>
+      </picker>
+      <picker mode="time" value="{{form.departTime}}" data-key="departTime" bindchange="onPicker">
+        <view class="pick {{form.departTime ? '' : 'placeholder'}}">{{form.departTime || '时间'}}</view>
+      </picker>
+    </view>
+    <view class="field">
+      <text class="field-label req">收单截止</text>
+      <picker mode="date" start="{{mode === 'edit' ? '' : today}}" value="{{form.closeDate}}" data-key="closeDate" bindchange="onPicker">
+        <view class="pick {{form.closeDate ? '' : 'placeholder'}}">{{form.closeDate || '选择日期'}}</view>
+      </picker>
+      <picker mode="time" value="{{form.closeTime}}" data-key="closeTime" bindchange="onPicker">
+        <view class="pick {{form.closeTime ? '' : 'placeholder'}}">{{form.closeTime || '时间'}}</view>
+      </picker>
+    </view>
+    <view class="sub hint">出团时间不能晚于收单截止（可以在出团途中继续收单）</view>
+    <view class="field-col">
+      <text>团单介绍</text>
+      <textarea class="textarea" maxlength="200" placeholder="选填，最多 200 字" placeholder-class="placeholder" value="{{form.description}}" data-key="description" bindinput="onInput" />
+    </view>
+    <view class="field-col">
+      <text>给客户的说明</text>
+      <textarea class="textarea" maxlength="200" placeholder="选填，例如付款方式、取货时间地点" placeholder-class="placeholder" value="{{form.notice}}" data-key="notice" bindinput="onInput" />
+    </view>
+  </view>
+
+  <view class="card" wx:for="{{products}}" wx:for-item="p" wx:for-index="i" wx:key="key">
+    <view class="card-title">
+      <text>商品 {{i + 1}}</text>
+      <text class="link del" data-i="{{i}}" bindtap="onRemoveProduct" wx:if="{{products.length > 1}}">移除</text>
+    </view>
+    <view class="field">
+      <text class="field-label req">名称</text>
+      <input class="field-input" maxlength="30" placeholder="商品名称" placeholder-class="placeholder" value="{{p.title}}" data-i="{{i}}" data-key="title" bindinput="onProductInput" />
+    </view>
+    <view class="field-col">
+      <view class="between"><text class="req-text">价格</text><text class="sub">填「数量 + 这一档总价」，例：6 件 500 元</text></view>
+      <view class="tier" wx:for="{{p.tiers}}" wx:for-item="t" wx:for-index="ti">
+        <input class="input-box tier-qty" type="number" disabled="{{ti === 0}}" placeholder="数量" placeholder-class="placeholder" value="{{t.qty}}" data-i="{{i}}" data-t="{{ti}}" data-key="qty" bindinput="onTierInput" />
+        <text class="sub">件</text>
+        <input class="input-box tier-total" type="digit" placeholder="总价" placeholder-class="placeholder" value="{{t.total}}" data-i="{{i}}" data-t="{{ti}}" data-key="total" bindinput="onTierInput" />
+        <text class="sub">元</text>
+        <text class="link del" wx:if="{{ti > 0}}" data-i="{{i}}" data-t="{{ti}}" bindtap="onRemoveTier">删除</text>
+      </view>
+      <text class="link" data-i="{{i}}" bindtap="onAddTier" wx:if="{{p.tiers.length < 5}}">＋ 加一个优惠档</text>
+    </view>
+    <view class="field">
+      <text class="field-label">供应商</text>
+      <picker range="{{providerNames}}" data-i="{{i}}" bindchange="onProvider">
+        <view class="pick {{p.providerName ? '' : 'placeholder'}}">{{p.providerName || '不指定（选填）'}}</view>
+      </picker>
+    </view>
+    <view class="field-col">
+      <text>图片 <text class="sub">选填，最多 3 张</text></text>
+      <view class="thumbs mt">
+        <view class="thumb" wx:for="{{p.images}}" wx:for-item="url" wx:for-index="j" wx:key="*this">
+          <image src="{{url}}" mode="aspectFill" />
+          <view class="thumb-del" data-i="{{i}}" data-j="{{j}}" catchtap="onDelImage">×</view>
+        </view>
+        <view class="thumb thumb-add" wx:if="{{p.images.length < 3}}" data-i="{{i}}" bindtap="onAddImage">＋</view>
+      </view>
+    </view>
+  </view>
+
+  <button class="btn block" bindtap="onAddProduct">＋ 添加商品</button>
+</view>
+
+<view class="bottom-bar" wx:if="{{state === 'ready'}}">
+  <button class="btn primary block" disabled="{{saving}}" bindtap="onSave">{{saving ? '保存中…' : (mode === 'edit' ? '保存' : '开团')}}</button>
+</view>

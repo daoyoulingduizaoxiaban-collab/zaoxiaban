@@ -1,0 +1,13 @@
+.big { font-size: 44rpx; }
+.big-tag { font-size: 28rpx; padding: 6rpx 22rpx; }
+.small-link { font-size: 26rpx; font-weight: 400; }
+.item { display: flex; padding: 10rpx 0; }
+.total-row { border-top: 2rpx solid #e6ebeb; margin-top: 8rpx; padding-top: 16rpx; font-weight: 600; }
+.kv { display: flex; padding: 10rpx 0; gap: 24rpx; }
+.k { width: 140rpx; flex-shrink: 0; color: #6b7b7d; }
+.hist { padding: 14rpx 0; border-bottom: 2rpx solid #e6ebeb; }
+.hist:last-child { border-bottom: none; }
+.mask { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 20; display: flex; align-items: flex-end; }
+.sheet { width: 100%; background: #fff; border-radius: 28rpx 28rpx 0 0; padding: 32rpx 32rpx calc(32rpx + env(safe-area-inset-bottom)); max-height: 85vh; overflow-y: auto; }
+.chip.bordered { border: 2rpx solid #e6ebeb; }
+.wrap { padding-bottom: 200rpx; }

@@ -1,0 +1,18 @@
+<view class="oc" bindtap="onTap" hover-class="oc-hover">
+  <view class="oc-head">
+    <view class="oc-title">
+      <text wx:if="{{showCustomer}}">{{order.customerName}}</text>
+      <text wx:else>{{order.groupTitle}}</text>
+      <text wx:if="{{order.proxy}}" class="tag warn oc-tag">代下单</text>
+    </view>
+    <text class="tag {{order.tone}}">{{order.statusText}}</text>
+  </view>
+  <view class="oc-items">{{order.itemsText}}</view>
+  <view class="oc-foot">
+    <text class="oc-meta">
+      <text wx:if="{{showCustomer}}">{{order.groupTitle}} · </text>
+      <text wx:if="{{order.groupDeleted}}">团单已删除 · </text>{{order.timeText}}
+    </text>
+    <text class="price">{{order.totalText}}</text>
+  </view>
+</view>

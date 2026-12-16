@@ -1,0 +1,21 @@
+<view class="state" wx:if="{{state !== 'ready'}}">
+  <block wx:if="{{state === 'loading'}}">
+    <view class="spinner"></view>
+    <view class="state-text">加载中</view>
+  </block>
+  <block wx:elif="{{state === 'error'}}">
+    <view class="state-icon">!</view>
+    <view class="state-text">{{text || '加载失败'}}</view>
+    <button class="state-btn" bindtap="onRetry">重新加载</button>
+  </block>
+  <block wx:elif="{{state === 'empty'}}">
+    <view class="state-icon empty">○</view>
+    <view class="state-text">{{text || '暂无资料'}}</view>
+    <button wx:if="{{actionText}}" class="state-btn" bindtap="onAction">{{actionText}}</button>
+  </block>
+  <block wx:else>
+    <view class="state-icon">!</view>
+    <view class="state-text">{{text}}</view>
+    <button wx:if="{{actionText}}" class="state-btn" bindtap="onAction">{{actionText}}</button>
+  </block>
+</view>

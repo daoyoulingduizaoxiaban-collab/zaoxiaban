@@ -1,0 +1,36 @@
+<view class="wrap">
+  <block wx:if="{{user}}">
+    <view class="card summary" wx:if="{{summary}}">
+      <view class="stat-grid">
+        <view class="stat"><view class="stat-num">{{summary.openCount}}</view><view class="stat-label">收单中</view></view>
+        <view class="stat" bindtap="onPending"><view class="stat-num {{summary.pendingCount ? 'hot' : ''}}">{{summary.pendingCount}}</view><view class="stat-label">待确认收款</view></view>
+        <view class="stat"><view class="stat-num">{{summary.receivedText}}</view><view class="stat-label">已收 / {{summary.receivableText}}</view></view>
+      </view>
+    </view>
+    <view class="search">
+      <input placeholder="搜索团单名称" placeholder-class="placeholder" value="{{keyword}}" confirm-type="search" bindinput="onKeyword" bindconfirm="onSearch" />
+      <text class="link" bindtap="onSearch">搜索</text>
+    </view>
+    <view class="chips">
+      <view wx:for="{{filters}}" wx:key="key" class="chip {{status === item.key ? 'on' : ''}}" data-key="{{item.key}}" bindtap="onFilter">{{item.text}}</view>
+    </view>
+  </block>
+
+  <page-state state="{{state}}" text="{{stateText}}" bind:retry="onRetry" />
+  <block wx:if="{{state === 'ready'}}">
+    <view class="card gc" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="onOpen" hover-class="gc-hover">
+      <view class="between">
+        <view class="strong flex1 ellipsis gc-title">{{item.title}}</view>
+        <text class="tag {{item.tone}}">{{item.statusText}}</text>
+      </view>
+      <view class="sub mt">出团 {{item.departText}} · 截止 {{item.closeText}}</view>
+      <view class="between mt">
+        <text class="sub">{{item.productCount}} 件商品 · {{item.orderCount}} 笔订单<text wx:if="{{item.pendingCount}}" class="hot"> · {{item.pendingCount}} 笔待确认</text></text>
+        <text class="sub">已收 <text class="price">{{item.receivedText}}</text> / {{item.receivableText}}</text>
+      </view>
+    </view>
+    <view class="load-more">{{loadingMore ? '加载中…' : (hasMore ? '上拉加载更多' : '没有更多了')}}</view>
+  </block>
+</view>
+<view wx:if="{{user}}" class="fab" bindtap="onCreate">＋ 开团</view>
+<view class="tab-space"></view>

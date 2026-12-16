@@ -5,15 +5,15 @@
   "packOptions": {
     "ignore": [
       {
-        "value": "QA",
+        "value": "docs",
         "type": "folder"
       },
       {
-        "value": "DOC",
+        "value": "test",
         "type": "folder"
       },
       {
-        "value": "resume",
+        "value": "local-server",
         "type": "folder"
       },
       {
@@ -21,11 +21,23 @@
         "type": "folder"
       },
       {
-        "value": "less_errors.log",
+        "value": "node_modules",
+        "type": "folder"
+      },
+      {
+        "value": "package.json",
         "type": "file"
       },
       {
-        "value": "static/.DS_Store",
+        "value": "README.md",
+        "type": "file"
+      },
+      {
+        "value": ".prettierrc.yml",
+        "type": "file"
+      },
+      {
+        "value": "LICENSE",
         "type": "file"
       }
     ],
@@ -34,7 +46,7 @@
   "setting": {
     "bundle": false,
     "userConfirmedBundleSwitch": false,
-    "urlCheck": true,
+    "urlCheck": false,
     "scopeDataCheck": false,
     "coverView": true,
     "es6": true,
@@ -68,19 +80,13 @@
       "outputPath": ""
     },
     "disableUseStrict": false,
-    "useCompilerPlugins": [
-      "less",
-      "typescript"
-    ],
+    "useCompilerPlugins": false,
     "condition": false,
     "ignoreUploadUnusedFiles": true,
     "compileWorklet": false,
     "localPlugins": false,
     "swc": false,
-    "disableSWC": true,
-    "lessSetting": {
-      "commonUseFilePath": "app.less"
-    }
+    "disableSWC": true
   },
   "compileType": "miniprogram",
   "libVersion": "3.6.6",
@@ -90,47 +96,15 @@
     "miniprogram": {
       "list": [
         {
-          "name": "login",
-          "pathName": "pages/login/login",
+          "name": "客户下单（分享进入）",
+          "pathName": "pages/order-create/index",
           "query": "",
           "scene": null
         },
         {
-          "name": "loginCode",
-          "pathName": "pages/loginCode/loginCode",
+          "name": "我的",
+          "pathName": "pages/me/index",
           "query": "",
-          "scene": null
-        },
-        {
-          "name": "my",
-          "pathName": "pages/my/index",
-          "query": "",
-          "scene": null
-        },
-        {
-          "name": "info-edit",
-          "pathName": "pages/my/info-edit/index",
-          "query": "",
-          "scene": null
-        },
-        {
-          "name": "dataCenter",
-          "pathName": "pages/dataCenter/index",
-          "query": "",
-          "scene": null
-        },
-        {
-          "name": "release",
-          "pathName": "pages/release/index",
-          "query": "",
-          "launchMode": "default",
-          "scene": null
-        },
-        {
-          "name": "setting",
-          "pathName": "pages/setting/index",
-          "query": "",
-          "launchMode": "default",
           "scene": null
         }
       ]
@@ -140,6 +114,5 @@
     "tabIndent": "insertSpaces",
     "tabSize": 2
   },
-  "simulatorPluginLibVersion": {},
-  "cloudfunctionTemplateRoot": "cloudfunctionTemplate/"
+  "simulatorPluginLibVersion": {}
 }

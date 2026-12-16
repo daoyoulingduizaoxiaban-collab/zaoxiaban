@@ -1,0 +1,22 @@
+<view class="wrap">
+  <block wx:if="{{user}}">
+    <view class="segment" wx:if="{{user.isManager}}">
+      <view class="segment-item {{scope === 'manage' ? 'on' : ''}}" data-scope="manage" bindtap="onScope">本团订单</view>
+      <view class="segment-item {{scope === 'mine' ? 'on' : ''}}" data-scope="mine" bindtap="onScope">我下的单</view>
+    </view>
+    <view class="search">
+      <input placeholder="搜索姓名、手机、团单、单号" placeholder-class="placeholder" value="{{keyword}}" confirm-type="search" bindinput="onKeyword" bindconfirm="onSearch" />
+      <text class="link" bindtap="onSearch">搜索</text>
+    </view>
+    <scroll-view scroll-x enable-flex class="chips">
+      <view wx:for="{{filters}}" wx:key="key" class="chip {{status === item.key ? 'on' : ''}}" data-key="{{item.key}}" bindtap="onFilter">{{item.text}}</view>
+    </scroll-view>
+  </block>
+
+  <page-state state="{{state}}" text="{{stateText}}" bind:retry="onRetry" />
+  <block wx:if="{{state === 'ready'}}">
+    <order-card wx:for="{{list}}" wx:key="id" order="{{item}}" show-customer="{{scope === 'manage'}}" />
+    <view class="load-more">{{loadingMore ? '加载中…' : (hasMore ? '上拉加载更多' : '没有更多了')}}</view>
+  </block>
+</view>
+<view class="tab-space"></view>

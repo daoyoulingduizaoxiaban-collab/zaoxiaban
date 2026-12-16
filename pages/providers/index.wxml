@@ -1,0 +1,21 @@
+<view class="wrap">
+  <page-state state="{{state}}" text="{{stateText}}" action-text="{{state === 'empty' ? '新增供应商' : ''}}" bind:retry="onRetry" bind:action="onAdd" />
+  <block wx:if="{{state === 'ready'}}">
+    <view class="card" wx:for="{{list}}" wx:key="id">
+      <view class="between">
+        <view class="strong flex1 ellipsis" data-id="{{item.id}}" bindtap="onEdit">{{item.name}}</view>
+        <text class="tag {{item.active ? 'ok' : 'mute'}}">{{item.active ? '使用中' : '已停用'}}</text>
+      </view>
+      <view class="sub mt">{{item.contact}}</view>
+      <view class="sub pre" wx:if="{{item.note}}">{{item.note}}</view>
+      <view class="row gap mt">
+        <button class="btn small" data-id="{{item.id}}" bindtap="onEdit">编辑</button>
+        <button class="btn small {{item.active ? 'danger' : ''}}" data-i="{{index}}" bindtap="onToggle">{{item.active ? '停用' : '启用'}}</button>
+      </view>
+    </view>
+    <view class="load-more">{{loadingMore ? '加载中…' : (hasMore ? '上拉加载更多' : '没有更多了')}}</view>
+  </block>
+</view>
+<view class="bottom-bar" wx:if="{{user && state !== 'empty'}}">
+  <button class="btn primary block" bindtap="onAdd">新增供应商</button>
+</view>

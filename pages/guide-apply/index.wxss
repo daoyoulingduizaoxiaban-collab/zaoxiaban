@@ -1,0 +1,3 @@
+.center { text-align: center; }
+.qr { width: 480rpx; margin-top: 24rpx; border-radius: 16rpx; }
+.wrap { padding-bottom: 200rpx; }

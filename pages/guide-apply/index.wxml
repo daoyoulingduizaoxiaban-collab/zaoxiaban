@@ -1,0 +1,38 @@
+<page-state state="{{state}}" text="{{stateText}}" bind:retry="onRetry" />
+<view class="wrap" wx:if="{{state === 'ready'}}">
+  <view class="card" wx:if="{{isGuide}}">
+    <view class="card-title">你已经是团主</view>
+    <view class="sub">回到「团单」就可以开团。</view>
+  </view>
+
+  <block wx:elif="{{app.status === 'pending'}}">
+    <view class="card center">
+      <text class="tag info">审核中</text>
+      <view class="mt">已于 {{app.submittedText}} 提交申请</view>
+      <view class="sub mt">请扫码加管理员微信，方便沟通审核。审核期间你仍可正常下单。</view>
+      <image class="qr" src="{{adminQr}}" mode="widthFix" show-menu-by-longpress bindtap="onPreviewQr" />
+    </view>
+  </block>
+
+  <block wx:else>
+    <view class="notice danger" wx:if="{{app.status === 'rejected'}}">上次申请未通过：{{app.remark}}。修改后可以重新申请。</view>
+    <view class="card">
+      <view class="sub mb">成为团主后可以开团、管理订单与确认收款。申请期间客户功能不受影响。</view>
+      <view class="field">
+        <text class="field-label req">真实姓名</text>
+        <input class="field-input" maxlength="20" placeholder="审核用，会显示给客户" placeholder-class="placeholder" value="{{form.realName}}" data-key="realName" bindinput="onInput" />
+      </view>
+      <view class="field">
+        <text class="field-label req">手机号</text>
+        <input class="field-input" type="number" maxlength="11" placeholder="客户联系你用" placeholder-class="placeholder" value="{{form.phone}}" data-key="phone" bindinput="onInput" />
+      </view>
+      <view class="field-col">
+        <text>申请说明</text>
+        <textarea class="textarea" maxlength="200" placeholder="选填，例如带团经验、常跑路线" placeholder-class="placeholder" value="{{form.note}}" data-key="note" bindinput="onInput" />
+      </view>
+    </view>
+  </block>
+</view>
+<view class="bottom-bar" wx:if="{{state === 'ready' && !isGuide && app.status !== 'pending'}}">
+  <button class="btn primary block" disabled="{{submitting}}" bindtap="onSubmit">{{submitting ? '提交中…' : '提交申请'}}</button>
+</view>

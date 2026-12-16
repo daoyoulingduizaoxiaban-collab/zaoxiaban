@@ -1,0 +1,8 @@
+.profile { display: flex; align-items: center; gap: 24rpx; }
+.avatar { width: 112rpx; height: 112rpx; border-radius: 50%; background: #e3f2f3; }
+.name { font-size: 34rpx; font-weight: 600; }
+.menu { padding: 0 28rpx; }
+.menu-item { display: flex; justify-content: space-between; align-items: center; height: 100rpx; border-bottom: 2rpx solid #e6ebeb; font-size: 30rpx; }
+.menu-item:last-child { border-bottom: none; }
+.dev { border: 2rpx dashed #c9d2d3; background: #fafcfc; }
+.dev .segment { background: #eef2f2; }

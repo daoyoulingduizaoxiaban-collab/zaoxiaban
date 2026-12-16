@@ -1,0 +1,6 @@
+<view class="tabbar" wx:if="{{list.length}}">
+  <view wx:for="{{list}}" wx:key="path" class="tab {{selected === item.path ? 'on' : ''}}" data-path="{{item.path}}" bindtap="onTap">
+    <view class="tab-text">{{item.text}}</view>
+    <view class="tab-bar"></view>
+  </view>
+</view>

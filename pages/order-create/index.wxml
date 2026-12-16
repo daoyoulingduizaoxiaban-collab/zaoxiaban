@@ -1,0 +1,76 @@
+<page-state state="{{state}}" text="{{stateText}}" bind:retry="onRetry" />
+<view class="wrap" wx:if="{{state === 'ready'}}">
+  <view class="notice info" wx:if="{{proxy}}">你正在帮客户下单。订单不会出现在客户自己的小程序里，只有团主看得到。</view>
+
+  <view class="card">
+    <view class="between">
+      <view class="g-title flex1">{{group.title}}</view>
+      <text class="tag {{group.status === 'open' ? 'ok' : 'mute'}}">{{group.status === 'open' ? '收单中' : '已停止收单'}}</text>
+    </view>
+    <view class="sub mt">出团 {{group.departText}} · 收单截止 {{group.closeText}}</view>
+    <view class="pre mt" wx:if="{{group.description}}">{{group.description}}</view>
+    <view class="g-notice pre" wx:if="{{group.notice}}">{{group.notice}}</view>
+    <view class="sub mt" wx:if="{{group.ownerName}}">团主：{{group.ownerName}}<text wx:if="{{group.ownerPhone}}" class="link" bindtap="onCall">  {{group.ownerPhone}}</text></view>
+  </view>
+
+  <view class="notice danger" wx:if="{{!canOrder && closedReason}}">{{closedReason}}，暂时不能下单。</view>
+
+  <view class="card">
+    <view class="card-title">商品</view>
+    <view class="product" wx:for="{{products}}" wx:key="id">
+      <view class="p-main">
+        <view class="flex1">
+          <view class="strong">{{item.title}}</view>
+          <view class="sub">{{item.tiersText}}</view>
+          <view class="sub" wx:if="{{item.provider}}">供应商：{{item.provider.name}} {{item.provider.contact}}</view>
+        </view>
+        <view class="stepper" wx:if="{{canOrder}}">
+          <view class="step {{item.qty ? '' : 'off'}}" data-i="{{index}}" bindtap="onMinus">－</view>
+          <input class="qty" type="number" value="{{item.qty}}" data-i="{{index}}" bindblur="onQtyInput" />
+          <view class="step" data-i="{{index}}" bindtap="onPlus">＋</view>
+        </view>
+      </view>
+      <view class="thumbs mt" wx:if="{{item.images.length}}">
+        <view class="thumb" wx:for="{{item.images}}" wx:for-item="url" wx:key="*this">
+          <image src="{{url}}" mode="aspectFill" lazy-load data-i="{{index}}" data-url="{{url}}" bindtap="onPreview" />
+        </view>
+      </view>
+      <view class="p-amount price" wx:if="{{item.amountText}}">小计 {{item.amountText}}</view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{canOrder}}">
+    <view class="card-title">{{proxy ? '客户资料' : '收货人'}}</view>
+    <view class="field">
+      <text class="field-label req">姓名</text>
+      <input class="field-input" placeholder="{{proxy ? '客户姓名' : '你的姓名'}}" placeholder-class="placeholder" maxlength="20" value="{{form.customerName}}" data-key="customerName" bindinput="onInput" />
+    </view>
+    <view class="field">
+      <text class="field-label req">手机号</text>
+      <input class="field-input" type="number" maxlength="11" placeholder="11 位手机号" placeholder-class="placeholder" value="{{form.customerPhone}}" data-key="customerPhone" bindinput="onInput" />
+    </view>
+    <view class="field-col">
+      <text>备注</text>
+      <textarea class="textarea" maxlength="100" placeholder="选填，例如口味、取货方式" placeholder-class="placeholder" value="{{form.remark}}" data-key="remark" bindinput="onInput" />
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{myOrders.length}}">
+    <view class="card-title">我在本团的订单</view>
+    <view class="my-order" wx:for="{{myOrders}}" wx:key="id" data-id="{{item.id}}" bindtap="onOrder">
+      <view class="flex1">
+        <view>{{item.itemCount}} 件 · <text class="price">{{item.totalText}}</text></view>
+        <view class="sub">{{item.timeText}} · 单号 {{item.no}}</view>
+      </view>
+      <text class="tag {{item.tone}}">{{item.statusText}}</text>
+    </view>
+  </view>
+</view>
+
+<view class="bottom-bar" wx:if="{{state === 'ready' && canOrder}}">
+  <view class="flex1">
+    <view class="sub">共 {{pickedCount}} 件</view>
+    <view class="total price">{{totalText}}</view>
+  </view>
+  <button class="btn primary" disabled="{{submitting || !pickedCount}}" bindtap="onSubmit">{{submitting ? '提交中…' : (proxy ? '代客下单' : '提交订单')}}</button>
+</view>

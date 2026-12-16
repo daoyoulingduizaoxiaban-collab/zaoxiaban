@@ -1,0 +1,9 @@
+.g-title { font-size: 34rpx; font-weight: 600; }
+.g-notice { margin-top: 16rpx; background: #fff7ec; color: #a35a0c; border-radius: 12rpx; padding: 16rpx 20rpx; font-size: 26rpx; }
+.actions { display: flex; flex-wrap: wrap; gap: 12rpx; margin-top: 20rpx; }
+.hot { color: #f08a24; }
+.warn-text { color: #d9363e; }
+.sum-row { display: flex; padding: 12rpx 0; border-bottom: 2rpx solid #e6ebeb; }
+.sum-row.col { flex-direction: column; }
+.sum-row:last-of-type { border-bottom: none; }
+.section-title { font-size: 30rpx; font-weight: 600; margin: 32rpx 4rpx 16rpx; }

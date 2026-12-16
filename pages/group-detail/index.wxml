@@ -1,0 +1,68 @@
+<page-state state="{{pageState}}" text="{{pageStateText}}" bind:retry="onRetry" />
+<view class="wrap" wx:if="{{pageState === 'ready'}}">
+  <view class="card">
+    <view class="between">
+      <view class="g-title flex1">{{group.title}}</view>
+      <text class="tag {{group.tone}}">{{group.statusText}}</text>
+    </view>
+    <view class="sub mt">出团 {{group.departText}} · 收单截止 {{group.closeText}}<text wx:if="{{group.closePassed}}" class="warn-text">（已过）</text></view>
+    <view class="pre mt" wx:if="{{group.description}}">{{group.description}}</view>
+    <view class="g-notice pre" wx:if="{{group.notice}}">给客户的说明：{{group.notice}}</view>
+    <view class="actions">
+      <button class="btn small primary" open-type="share">分享给客户</button>
+      <button class="btn small" bindtap="onQr">小程序码</button>
+      <button class="btn small" bindtap="onToggleStatus">{{group.status === 'open' ? '停止收单' : '开放收单'}}</button>
+    </view>
+    <view class="actions">
+      <button class="btn small" bindtap="onProxy">代客下单</button>
+      <button class="btn small" bindtap="onEdit">编辑</button>
+      <button class="btn small" bindtap="onCopy">复制</button>
+      <button class="btn small" bindtap="onCustomerView">客户视角</button>
+      <button class="btn small danger" bindtap="onRemove">删除</button>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="stat-grid">
+      <view class="stat"><view class="stat-num">{{group.stats.orderCount}}</view><view class="stat-label">订单</view></view>
+      <view class="stat"><view class="stat-num hot">{{group.stats.pendingCount}}</view><view class="stat-label">待确认</view></view>
+      <view class="stat"><view class="stat-num">{{group.receivedText}}</view><view class="stat-label">已收</view></view>
+      <view class="stat"><view class="stat-num">{{group.receivableText}}</view><view class="stat-label">应收</view></view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title" data-key="showSummary" bindtap="toggle">
+      <text>商品汇总（叫货用）</text><text class="sub">{{showSummary ? '收起' : '展开'}}</text>
+    </view>
+    <block wx:if="{{showSummary}}">
+      <view class="sum-row" wx:for="{{group.productSummary}}" wx:key="productId">
+        <text class="flex1">{{item.title}}</text><text class="strong">{{item.qty}} 件</text>
+      </view>
+      <view class="sub mt">不含已取消订单</view>
+      <button class="btn small mt" bindtap="onCopySummary">复制汇总</button>
+    </block>
+  </view>
+
+  <view class="card">
+    <view class="card-title" data-key="showProducts" bindtap="toggle">
+      <text>本团商品（{{group.products.length}}）</text><text class="sub">{{showProducts ? '收起' : '展开'}}</text>
+    </view>
+    <block wx:if="{{showProducts}}">
+      <view class="sum-row col" wx:for="{{group.products}}" wx:key="id">
+        <view class="strong">{{item.title}}</view>
+        <view class="sub">{{item.tiersText}}<text wx:if="{{item.provider}}"> · {{item.provider.name}}</text></view>
+      </view>
+    </block>
+  </view>
+
+  <view class="section-title">客户订单</view>
+  <scroll-view scroll-x enable-flex class="chips">
+    <view wx:for="{{filters}}" wx:key="key" class="chip {{status === item.key ? 'on' : ''}}" data-key="{{item.key}}" bindtap="onFilter">{{item.text}}</view>
+  </scroll-view>
+  <page-state state="{{state}}" text="{{stateText}}" bind:retry="onOrdersRetry" />
+  <block wx:if="{{state === 'ready'}}">
+    <order-card wx:for="{{list}}" wx:key="id" order="{{item}}" show-customer />
+    <view class="load-more">{{loadingMore ? '加载中…' : (hasMore ? '上拉加载更多' : '没有更多了')}}</view>
+  </block>
+</view>
