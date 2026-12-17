@@ -41,11 +41,12 @@ Page({
     if (me.isAdmin) await this.step('用户管理', 'users.list', {});
 
     const now = Date.now();
-    const g = await this.step('开团', 'groups.save', {
+    const payload = {
       title: `[自测] ${new Date(now).toTimeString().slice(0, 5)}`,
       departAt: now + DAY, closeAt: now + 2 * DAY,
       products: [{ title: '自测商品', tiers: [{ qty: 1, total: 10000 }, { qty: 6, total: 50000 }] }],
-    }, d => (d && d.id && d.shareToken ? '' : '没拿到团单编号或分享凭证'));
+    };
+    const g = await this.step('开团', 'groups.save', payload, d => (d && d.id && d.shareToken ? '' : '没拿到团单编号或分享凭证'));
     if (!g) return this.finish();
     await this.step('团单详情', 'groups.get', { id: g.id });
     const view = await this.step('客户看团单', 'groups.forCustomer', { id: g.id, token: g.shareToken });
@@ -61,6 +62,10 @@ Page({
       await this.step('订单状态为已收款', 'orders.get', { id: order.id }, o => (o.status === 'paid' ? '' : `状态是 ${o.status}`));
     }
     await this.step('小程序码', 'groups.qrcode', { id: g.id });
+    // 把结果写进测试团单介绍，主控台看不到时也能从资料库读回
+    const fails = this.data.lines.filter(l => l.startsWith('FAIL')).map(l => l.slice(5, 40));
+    const summary = `自测结果 通过${this.data.lines.length - fails.length} 失败${fails.length}${fails.length ? `：${fails.join('；')}` : ''}`;
+    await this.step('写入结果', 'groups.save', { ...payload, id: g.id, description: summary.slice(0, 200) });
     await this.step('清除测试团单', 'groups.remove', { id: g.id });
     return this.finish();
   },
