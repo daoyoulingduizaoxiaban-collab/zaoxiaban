@@ -31,6 +31,7 @@ const createRuntime = ({ now = Date.now } = {}) => {
     getDeviceInfo: () => ({ platform: 'devtools' }),
     getStorageSync: k => storage[k],
     setStorageSync: (k, v) => { storage[k] = v; },
+    removeStorageSync: (k) => { delete storage[k]; },
     request: ({ url, data, header, success, fail }) => {
       if (!url.endsWith('/api')) { fail(); return; }
       handle({
