@@ -59,6 +59,8 @@ Page({
       await this.step('声明付款', 'orders.declare', { id: order.id, method: '微信', amount: 60000, note: '自测' });
       await this.step('确认收款', 'orders.confirm', { id: order.id, amount: 60000, method: '微信' });
       await this.step('订单状态为已收款', 'orders.get', { id: order.id }, o => (o.status === 'paid' ? '' : `状态是 ${o.status}`));
+      await this.step('团主备注', 'orders.setNote', { id: order.id, ownerNote: '自测备注' }, o => (o.ownerNote === '自测备注' ? '' : '备注没存起来'));
+      await this.step('团单统计', 'groups.get', { id: g.id }, d => (d.stats.buyerCount === 1 && d.stats.received === 60000 && d.stats.progress === 100 ? '' : '统计数字不对'));
     }
     await this.step('小程序码', 'groups.qrcode', { id: g.id });
     // 把结果写进测试团单介绍，主控台看不到时也能从资料库读回

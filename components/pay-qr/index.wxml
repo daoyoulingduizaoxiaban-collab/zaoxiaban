@@ -1,0 +1,8 @@
+<view class="pq">
+  <view class="pq-title">{{title}}</view>
+  <block wx:if="{{url}}">
+    <image class="pq-img" src="{{url}}" mode="aspectFit" show-menu-by-longpress bindtap="onPreview" />
+    <view class="pq-hint">{{hint}}</view>
+  </block>
+  <view wx:else class="pq-hint">{{emptyText}}</view>
+</view>

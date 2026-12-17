@@ -110,6 +110,13 @@ Page({
     this.run('orders.cancel', { remark });
   },
 
+  async onEditNote() {
+    const note = await ui.prompt('团主备注', '客户看不到，最多 100 字', this.data.order.ownerNote);
+    if (note === null) return;
+    if (note.length > 100) return ui.fail('团主备注最多 100 字');
+    this.run('orders.setNote', { ownerNote: note }, 'save');
+  },
+
   /* ── 付款面板 ── */
   closePanel() { this.setData({ panel: '' }); },
   noop() {},

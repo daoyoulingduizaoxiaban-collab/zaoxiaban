@@ -9,30 +9,44 @@ const ORDER_PAGE = 'pages/order-create/index';
 
 /* ── 统计 ─────────────────────────────────────────── */
 
-const emptyStats = () => ({
-  orderCount: 0, receivable: 0, received: 0, pendingCount: 0, unpaidCount: 0,
-});
-
-const addToStats = (stats, o) => {
-  if (o.status === 'cancelled') return stats;
-  stats.orderCount += 1;
-  stats.receivable += o.total;
-  if (o.status === 'paid') stats.received += o.paidAmount || 0;
-  if (o.status === 'declared') stats.pendingCount += 1;
-  if (o.status === 'unpaid' || o.status === 'declared') stats.unpaidCount += 1;
-  return stats;
+/**
+ * 每团统计；已取消订单只计入 cancelledCount，其余数字都不含已取消。
+ * unpaidCount＝待付款＋待确认（删除团单时提醒用）。金额单位：分。
+ */
+const statsOf = (orders) => {
+  const s = {
+    orderCount: 0, buyerCount: 0, proxyCount: 0, cancelledCount: 0,
+    receivable: 0, received: 0, unreceived: 0, progress: 0,
+    waitPayCount: 0, waitPayAmount: 0, pendingCount: 0, pendingAmount: 0, paidCount: 0, unpaidCount: 0,
+  };
+  const buyers = new Set();
+  orders.forEach((o) => {
+    if (o.status === 'cancelled') { s.cancelledCount += 1; return; }
+    s.orderCount += 1;
+    s.receivable += o.total;
+    buyers.add(o.customerPhone || o._id);
+    if (o.proxy) s.proxyCount += 1;
+    if (o.status === 'paid') { s.paidCount += 1; s.received += o.paidAmount || 0; }
+    if (o.status === 'unpaid') { s.waitPayCount += 1; s.waitPayAmount += o.total; }
+    if (o.status === 'declared') { s.pendingCount += 1; s.pendingAmount += o.total; }
+  });
+  s.buyerCount = buyers.size;
+  s.unpaidCount = s.waitPayCount + s.pendingCount;
+  s.unreceived = Math.max(0, s.receivable - s.received);
+  s.progress = s.receivable ? Math.min(100, Math.round((s.received * 100) / s.receivable)) : 0;
+  return s;
 };
 
-const statsOf = orders => orders.reduce(addToStats, emptyStats());
-
-/** 商品汇总（叫货用）：每件商品总件数，不含已取消订单。 */
+/** 商品汇总（叫货用）：每件商品总件数与应收金额，不含已取消订单。 */
 const productSummary = (group, orders) => {
-  const map = new Map(group.products.map(p => [p.id, { productId: p.id, title: p.title, qty: 0 }]));
+  const map = new Map(group.products.map(p => [p.id, { productId: p.id, title: p.title, qty: 0, amount: 0 }]));
   orders.forEach((o) => {
     if (o.status === 'cancelled') return;
     o.items.forEach((it) => {
-      if (!map.has(it.productId)) map.set(it.productId, { productId: it.productId, title: `${it.title}（已移除）`, qty: 0 });
-      map.get(it.productId).qty += it.qty;
+      if (!map.has(it.productId)) map.set(it.productId, { productId: it.productId, title: `${it.title}（已移除）`, qty: 0, amount: 0 });
+      const row = map.get(it.productId);
+      row.qty += it.qty;
+      row.amount += it.amount || 0;
     });
   });
   return Array.from(map.values());
@@ -71,6 +85,12 @@ const managerView = g => ({
   createdAt: g.createdAt,
   updatedAt: g.updatedAt,
 });
+
+/** 团主目前的收款码（读团主本人资料，换图后所有团单立即跟着换）。 */
+const ownerPayQr = async (db, ownerId) => {
+  const u = ownerId ? await db.get('users', String(ownerId)) : null;
+  return (u && u.payQrUrl) || '';
+};
 
 /* ── 校验 ─────────────────────────────────────────── */
 
@@ -160,7 +180,12 @@ const list = async (ctx, data) => {
 const get = async (ctx, data) => {
   const g = await loadManaged(ctx, data.id);
   const orders = await ctx.db.findAll('orders', { groupId: g._id });
-  return { ...managerView(g), stats: statsOf(orders), productSummary: productSummary(g, orders) };
+  return {
+    ...managerView(g),
+    stats: statsOf(orders),
+    productSummary: productSummary(g, orders),
+    payQrUrl: await ownerPayQr(ctx.db, g.ownerId),
+  };
 };
 
 const save = async (ctx, data) => {
@@ -271,6 +296,7 @@ const forCustomer = async (ctx, data) => {
   const reason = closedReason(g, ctx.now());
   return {
     group: baseView(g),
+    payQrUrl: await ownerPayQr(ctx.db, g.ownerId),
     canOrder: !reason,
     closedReason: reason,
     isGroupManager,
@@ -285,6 +311,7 @@ const forCustomer = async (ctx, data) => {
 module.exports = {
   resolveCustomerAccess,
   closedReason,
+  ownerPayQr,
   actions: {
     'groups.list': list,
     'groups.get': get,

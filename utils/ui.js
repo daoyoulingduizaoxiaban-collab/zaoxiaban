@@ -17,12 +17,13 @@ const confirm = (content, { title = '请确认', confirmText = '确定', danger 
   });
 });
 
-/** 需要填写原因的确认框；取消回 null。 */
-const prompt = (title, placeholder) => new Promise((resolve) => {
+/** 需要填写文字的确认框（可带入原有内容）；取消回 null。 */
+const prompt = (title, placeholder, content = '') => new Promise((resolve) => {
   wx.showModal({
     title,
     editable: true,
     placeholderText: placeholder,
+    content,
     confirmColor: '#0e7c86',
     success: res => resolve(res.confirm ? String(res.content || '').trim() : null),
     fail: () => resolve(null),

@@ -46,6 +46,7 @@ const orderCard = o => ({
   statusText: ORDER_STATUS[o.status].text,
   tone: ORDER_STATUS[o.status].tone,
   timeText: dateTime(o.createdAt),
+  ownerNote: o.ownerNote || '',
 });
 
 module.exports = {

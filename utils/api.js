@@ -76,11 +76,11 @@ const uploadImage = (tempPath, folder) => {
 };
 
 /** 选图并上传，回传网址阵列。使用者取消回空阵列。 */
-const chooseAndUpload = async (count, folder) => {
+const chooseAndUpload = async (count, folder, sizeType = 'compressed') => {
   if (count <= 0) return [];
   let picked;
   try {
-    picked = await wx.chooseMedia({ count, mediaType: ['image'], sizeType: ['compressed'] });
+    picked = await wx.chooseMedia({ count, mediaType: ['image'], sizeType: [sizeType] });
   } catch (err) {
     return [];
   }

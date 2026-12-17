@@ -18,6 +18,7 @@ Page({
     canOrder: false,
     closedReason: '',
     myOrders: [],
+    payQrUrl: '',
     form: { customerName: '', customerPhone: '', remark: '' },
     totalText: '¥0',
     pickedCount: 0,
@@ -80,6 +81,7 @@ Page({
       })),
       canOrder: this.data.proxy ? !g.deleted : d.canOrder,
       closedReason: this.data.proxy ? '' : d.closedReason,
+      payQrUrl: d.payQrUrl || '',
       myOrders: this.data.proxy ? [] : d.myOrders.map(o => ({
         ...o,
         totalText: money(o.total),

@@ -8,6 +8,7 @@
     <text class="tag {{order.tone}}">{{order.statusText}}</text>
   </view>
   <view class="oc-items">{{order.itemsText}}</view>
+  <view class="oc-note" wx:if="{{order.ownerNote}}">备注：{{order.ownerNote}}</view>
   <view class="oc-foot">
     <text class="oc-meta">
       <text wx:if="{{showCustomer}}">{{order.groupTitle}} · </text>

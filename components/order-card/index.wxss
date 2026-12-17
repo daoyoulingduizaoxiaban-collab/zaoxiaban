@@ -12,3 +12,4 @@
 .tag.warn { background: #fff1e3; color: #c46a10; }
 .tag.info { background: #e3f2f3; color: #0e7c86; }
 .tag.mute { background: #eef0f0; color: #8a9698; }
+.oc-note { font-size: 24rpx; color: #8a5a00; background: #fff6e6; border-radius: 8rpx; padding: 6rpx 12rpx; margin-top: 10rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

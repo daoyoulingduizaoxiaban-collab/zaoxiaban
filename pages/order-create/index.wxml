@@ -55,6 +55,8 @@
     </view>
   </view>
 
+  <pay-qr wx:if="{{!proxy}}" url="{{payQrUrl}}" hint="下单后长按图片保存，再用微信「扫一扫 → 相册」转账给团主" />
+
   <view class="card" wx:if="{{myOrders.length}}">
     <view class="card-title">我在本团的订单</view>
     <view class="my-order" wx:for="{{myOrders}}" wx:key="id" data-id="{{item.id}}" bindtap="onOrder">

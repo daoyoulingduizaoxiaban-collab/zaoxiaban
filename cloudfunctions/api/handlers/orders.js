@@ -4,7 +4,7 @@ const {
   text, images, toInt, page, keywordWhere, andWhere, log,
 } = require('../lib/core');
 const { isValidPhone, bestPrice, MAX_QTY_PER_ITEM } = require('../lib/rules');
-const { resolveCustomerAccess, closedReason } = require('./groups');
+const { resolveCustomerAccess, closedReason, ownerPayQr } = require('./groups');
 
 const STATUS_TEXT = {
   unpaid: '待付款', declared: '待确认', paid: '已收款', cancelled: '已取消',
@@ -17,8 +17,11 @@ const orderNo = (at) => {
   return `${ymd}${String(Math.floor(Math.random() * 1e4)).padStart(4, '0')}`;
 };
 
-/** 依观看者身分回传订单；付款凭证只给下单本人、本团团主与管理员（能读到订单的就是这三种人）。 */
-const toClient = (o, viewer) => ({
+/**
+ * 依观看者身分回传订单；付款凭证只给下单本人、本团团主与管理员（能读到订单的就是这三种人）。
+ * 团主备注只给能管理本团的人。
+ */
+const toClient = (o, viewer, canManage = false) => ({
   id: o._id,
   no: o.no,
   groupId: o.groupId,
@@ -37,6 +40,7 @@ const toClient = (o, viewer) => ({
   cancelRemark: o.cancelRemark || '',
   proxy: Boolean(o.proxy),
   proxyByName: o.proxyByName || '',
+  ownerNote: canManage ? (o.ownerNote || '') : '',
   history: o.history || [],
   createdAt: o.createdAt,
   updatedAt: o.updatedAt,
@@ -131,7 +135,7 @@ const create = async (ctx, data) => {
     summary: `${g.title}｜${proxy ? `代 ${customerName}（${customerPhone.slice(0, 3)}****${customerPhone.slice(-4)}）` : customerName}｜¥${total / 100}`,
     visibleTo: [g.ownerId],
   });
-  return toClient(order, user);
+  return toClient(order, user, isGroupManager);
 };
 
 /* ── 查询 ─────────────────────────────────────────── */
@@ -153,7 +157,8 @@ const list = async (ctx, data) => {
     keywordWhere(data.keyword, ['customerName', 'customerPhone', 'groupTitle', 'no']),
   );
   const res = await page(db, 'orders', Object.keys(where).length ? where : {}, data);
-  return { hasMore: res.hasMore, list: res.list.map(o => toClient(o, user)) };
+  const manages = o => canManageGroup(user, { ownerId: o.groupOwnerId }, now());
+  return { hasMore: res.hasMore, list: res.list.map(o => toClient(o, user, manages(o))) };
 };
 
 /** 读一笔订单并判定观看者能做什么。 */
@@ -172,7 +177,9 @@ const get = async (ctx, data) => {
   const { o, isBuyer, canManage } = await loadOrder(ctx, data.id);
   const s = o.status;
   return {
-    ...toClient(o, ctx.user),
+    ...toClient(o, ctx.user, canManage),
+    // 客户看自己的订单时附上团主收款码，方便直接扫码转账
+    payQrUrl: isBuyer ? await ownerPayQr(ctx.db, o.groupOwnerId) : '',
     actions: {
       declare: isBuyer && s === 'unpaid',
       withdraw: isBuyer && s === 'declared',
@@ -205,7 +212,8 @@ const commit = async (ctx, o, patch, entry, logAction) => {
     summary: `${o.groupTitle}｜${o.customerName}｜¥${o.total / 100}`,
     visibleTo: [o.groupOwnerId],
   });
-  return toClient({ ...o, ...next }, ctx.user);
+  const canManage = canManageGroup(ctx.user, { ownerId: o.groupOwnerId }, at);
+  return toClient({ ...o, ...next }, ctx.user, canManage);
 };
 
 const declare = async (ctx, data) => {
@@ -269,6 +277,23 @@ const cancel = async (ctx, data) => {
   return commit(ctx, o, { status: 'cancelled', cancelRemark: remark }, historyEntry(ctx, '取消订单', { note: remark }), '取消订单');
 };
 
+/** 团主备注：本团团主与管理员任何状态都可改，客户看不到；只记操作记录，不进订单历史（客户看得到历史）。 */
+const setNote = async (ctx, data) => {
+  const { o, canManage } = await loadOrder(ctx, data.id);
+  if (!canManage) fail(MSG.denied);
+  const ownerNote = text(data.ownerNote, { label: '团主备注', max: 100 });
+  const at = ctx.now();
+  await ctx.db.update('orders', o._id, { ownerNote, updatedAt: at });
+  await log(ctx, {
+    action: '修改团主备注',
+    targetType: '订单',
+    targetId: o._id,
+    summary: `${o.groupTitle}｜${o.customerName}｜${ownerNote || '（清空）'}`,
+    visibleTo: [o.groupOwnerId],
+  });
+  return toClient({ ...o, ownerNote, updatedAt: at }, ctx.user, true);
+};
+
 module.exports = {
   STATUS_TEXT,
   actions: {
@@ -280,5 +305,6 @@ module.exports = {
     'orders.confirm': confirm,
     'orders.reject': reject,
     'orders.cancel': cancel,
+    'orders.setNote': setNote,
   },
 };

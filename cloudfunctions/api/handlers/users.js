@@ -13,6 +13,7 @@ const toClient = (user, now) => ({
   nickname: user.nickname || '',
   phone: user.phone || '',
   avatarUrl: user.avatarUrl || '',
+  payQrUrl: user.payQrUrl || '',
   contactName: user.contactName || '',
   contactPhone: user.contactPhone || '',
   displayName: displayName(user),
@@ -122,6 +123,12 @@ const updateMe = async (ctx, data) => {
   const avatarUrl = String(data.avatarUrl || '');
   if (avatarUrl && !isFileUrl(avatarUrl)) fail('头像上传未完成，请重新选择');
   const patch = { nickname, phone, avatarUrl, updatedAt: now() };
+  // 团主收款码：只在有带这个栏位时才改（选填，可清空）
+  if (data.payQrUrl !== undefined) {
+    const payQrUrl = String(data.payQrUrl || '');
+    if (payQrUrl && !isFileUrl(payQrUrl)) fail('收款码上传未完成，请重新选择');
+    patch.payQrUrl = payQrUrl;
+  }
   await db.update('users', user._id, patch);
   return toClient({ ...user, ...patch }, now());
 };

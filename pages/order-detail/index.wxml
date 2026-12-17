@@ -10,6 +10,17 @@
     <view class="notice info mt" wx:if="{{order.proxy}}">由团主 {{order.proxyByName}} 代客下单（客户本人看不到这笔订单）</view>
   </view>
 
+  <pay-qr wx:if="{{order.isBuyer && order.status === 'unpaid'}}" url="{{order.payQrUrl}}" title="请扫码付款给团主" hint="长按图片保存，再用微信「扫一扫 → 相册」转账；转完点下方「我已付款」" />
+
+  <view class="card" wx:if="{{order.canManage}}">
+    <view class="card-title">
+      <text class="flex1">团主备注 <text class="sub">客户看不到</text></text>
+      <text class="link small-link" bindtap="onEditNote">{{order.ownerNote ? '修改' : '添加'}} ›</text>
+    </view>
+    <view class="pre" wx:if="{{order.ownerNote}}">{{order.ownerNote}}</view>
+    <view class="sub" wx:else>例如：已收现金、改天取货</view>
+  </view>
+
   <view class="card">
     <view class="card-title">
       <text class="flex1 ellipsis">{{order.groupTitle}}</text>

@@ -1,0 +1,4 @@
+.pq { background: #fff; border-radius: 20rpx; padding: 28rpx; margin-bottom: 20rpx; text-align: center; }
+.pq-title { font-weight: 600; text-align: left; margin-bottom: 16rpx; }
+.pq-img { width: 420rpx; height: 420rpx; display: block; margin: 0 auto; border-radius: 12rpx; background: #f4f6f6; }
+.pq-hint { color: #6b7b7d; font-size: 24rpx; margin-top: 16rpx; line-height: 1.6; }

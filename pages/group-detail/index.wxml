@@ -23,13 +23,25 @@
   </view>
 
   <view class="card">
+    <view class="card-title">本团统计 <text class="sub">不含已取消</text></view>
     <view class="stat-grid">
+      <view class="stat"><view class="stat-num">{{group.stats.buyerCount}}</view><view class="stat-label">下单人数</view></view>
       <view class="stat"><view class="stat-num">{{group.stats.orderCount}}</view><view class="stat-label">订单</view></view>
-      <view class="stat"><view class="stat-num hot">{{group.stats.pendingCount}}</view><view class="stat-label">待确认</view></view>
-      <view class="stat"><view class="stat-num">{{group.receivedText}}</view><view class="stat-label">已收</view></view>
       <view class="stat"><view class="stat-num">{{group.receivableText}}</view><view class="stat-label">应收</view></view>
+      <view class="stat"><view class="stat-num">{{group.receivedText}}</view><view class="stat-label">已收</view></view>
+    </view>
+    <view class="progress mt"><view class="progress-bar" style="width: {{group.stats.progress}}%"></view></view>
+    <view class="sub mt">收款进度 {{group.stats.progress}}% · 未收 {{group.unreceivedText}}</view>
+    <view class="stat-rows mt">
+      <view class="sum-row"><text class="flex1">待付款</text><text>{{group.stats.waitPayCount}} 笔 · {{group.waitPayText}}</text></view>
+      <view class="sum-row"><text class="flex1">待确认</text><text class="hot">{{group.stats.pendingCount}} 笔 · {{group.pendingText}}</text></view>
+      <view class="sum-row"><text class="flex1">已收款</text><text>{{group.stats.paidCount}} 笔</text></view>
+      <view class="sum-row" wx:if="{{group.stats.proxyCount}}"><text class="flex1">其中代下单</text><text>{{group.stats.proxyCount}} 笔</text></view>
+      <view class="sum-row" wx:if="{{group.stats.cancelledCount}}"><text class="flex1 sub">已取消</text><text class="sub">{{group.stats.cancelledCount}} 笔</text></view>
     </view>
   </view>
+
+  <pay-qr url="{{group.payQrUrl}}" title="我的收款码（客户看到的）" hint="客户在下单页与订单里会看到这张图" empty-text="还没上传收款码，客户下单后看不到。到「我的 → 个人资料」上传" />
 
   <view class="card">
     <view class="card-title" data-key="showSummary" bindtap="toggle">
@@ -37,7 +49,7 @@
     </view>
     <block wx:if="{{showSummary}}">
       <view class="sum-row" wx:for="{{group.productSummary}}" wx:key="productId">
-        <text class="flex1">{{item.title}}</text><text class="strong">{{item.qty}} 件</text>
+        <text class="flex1">{{item.title}}</text><text class="strong">{{item.qty}} 件</text><text class="sub sum-amt">{{item.amountText}}</text>
       </view>
       <view class="sub mt">不含已取消订单</view>
       <button class="btn small mt" bindtap="onCopySummary">复制汇总</button>

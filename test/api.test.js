@@ -549,3 +549,94 @@ test('非預期錯誤：一般只回通用訊息；開發者工具才附原因',
   const dev = await handle({ openId: 'x', action: 'groups.list', data: {}, db: boom, env, dev: true });
   assert.match(dev.debug, /boom detail/);
 });
+
+/* ── 2026-12-17 OWNER 流程對齊：收款碼、团主备注、每团统计 ── */
+
+const orderOf = (g, openId, phone, qty = 1, extra = {}) => ({
+  groupId: g.id, token: g.shareToken, customerName: `客${openId}`, customerPhone: phone, items: [{ productId: g.products[0].id, qty }], ...extra,
+});
+
+test('收款码：团主在个人资料上传，团单详情、下单页、客户订单都看得到；不带栏位不会被清掉', async () => {
+  const t = setup();
+  await makeGuide(t, 'g1');
+  assert.match(await t.err('g1', 'me.update', { payQrUrl: 'not-a-url' }), /收款码上传未完成/);
+  const me = await t.ok('g1', 'me.update', { nickname: '王', payQrUrl: 'cloud://env/payqr/a.png' });
+  assert.equal(me.payQrUrl, 'cloud://env/payqr/a.png');
+  await t.ok('g1', 'me.update', { nickname: '王二' });
+  assert.equal((await t.ok('g1', 'auth.login')).payQrUrl, 'cloud://env/payqr/a.png');
+
+  const g = await makeGroup(t, 'g1');
+  assert.equal((await t.ok('g1', 'groups.get', { id: g.id })).payQrUrl, 'cloud://env/payqr/a.png');
+  await t.ok('c1', 'auth.login');
+  const view = await t.ok('c1', 'groups.forCustomer', { id: g.id, token: g.shareToken });
+  assert.equal(view.payQrUrl, 'cloud://env/payqr/a.png');
+  const o = await t.ok('c1', 'orders.create', orderOf(g, 'c1', '13900000001'));
+  assert.equal((await t.ok('c1', 'orders.get', { id: o.id })).payQrUrl, 'cloud://env/payqr/a.png');
+
+  // 团主换图，旧团单立即跟着换；移除后客户端拿到空字串
+  await t.ok('g1', 'me.update', { payQrUrl: 'cloud://env/payqr/b.png' });
+  assert.equal((await t.ok('c1', 'orders.get', { id: o.id })).payQrUrl, 'cloud://env/payqr/b.png');
+  await t.ok('g1', 'me.update', { payQrUrl: '' });
+  assert.equal((await t.ok('c1', 'groups.forCustomer', { id: g.id, token: g.shareToken })).payQrUrl, '');
+});
+
+test('团主备注：团主任何状态都可改，客户看不到也改不了，不进订单历史', async () => {
+  const t = setup();
+  await makeGuide(t, 'g1');
+  const g = await makeGroup(t, 'g1');
+  await t.ok('c1', 'auth.login');
+  const o = await t.ok('c1', 'orders.create', orderOf(g, 'c1', '13900000001'));
+  assert.match(await t.err('c1', 'orders.setNote', { id: o.id, ownerNote: 'x' }), /权限/);
+  assert.match(await t.err('g1', 'orders.setNote', { id: o.id, ownerNote: '字'.repeat(101) }), /团主备注/);
+
+  const saved = await t.ok('g1', 'orders.setNote', { id: o.id, ownerNote: '已收现金' });
+  assert.equal(saved.ownerNote, '已收现金');
+  assert.equal((await t.ok('g1', 'orders.get', { id: o.id })).ownerNote, '已收现金');
+  const manageList = await t.ok('g1', 'orders.list', { scope: 'manage' });
+  assert.equal(manageList.list[0].ownerNote, '已收现金');
+
+  const mine = await t.ok('c1', 'orders.get', { id: o.id });
+  assert.equal(mine.ownerNote, '');
+  assert.ok(!mine.history.some(h => /备注/.test(h.action)));
+  assert.equal((await t.ok('c1', 'orders.list', {})).list[0].ownerNote, '');
+
+  await t.ok('g1', 'orders.confirm', { id: o.id, amount: 10000 });
+  assert.equal((await t.ok('g1', 'orders.setNote', { id: o.id, ownerNote: '' })).ownerNote, '');
+  const logs = await t.ok('g1', 'logs.list', {});
+  assert.ok(logs.list.some(l => l.action === '修改团主备注'));
+});
+
+test('每团统计：人数依手机去重、各状态笔数金额、未收、进度、代下单、已取消、商品金额', async () => {
+  const t = setup();
+  await makeGuide(t, 'g1');
+  const g = await makeGroup(t, 'g1');
+  await t.ok('c1', 'auth.login');
+  await t.ok('c2', 'auth.login');
+  const a = await t.ok('c1', 'orders.create', orderOf(g, 'c1', '13900000001', 1)); // 100
+  await t.ok('c1', 'orders.create', orderOf(g, 'c1', '13900000001', 6)); // 500，同一人
+  const c = await t.ok('c2', 'orders.create', orderOf(g, 'c2', '13900000002', 1)); // 100
+  const d = await t.ok('c2', 'orders.create', orderOf(g, 'c2', '13900000002', 1)); // 100 → 取消
+  await t.ok('g1', 'orders.create', orderOf(g, 'g1', '13900000003', 1, { proxy: true })); // 100 代下单
+
+  await t.ok('g1', 'orders.confirm', { id: a.id, amount: 10000 });
+  await t.ok('c2', 'orders.declare', { id: c.id, method: '微信', amount: 10000 });
+  await t.ok('c2', 'orders.cancel', { id: d.id });
+
+  const s = (await t.ok('g1', 'groups.get', { id: g.id })).stats;
+  assert.equal(s.orderCount, 4);
+  assert.equal(s.buyerCount, 3);
+  assert.equal(s.proxyCount, 1);
+  assert.equal(s.cancelledCount, 1);
+  assert.equal(s.receivable, 80000);
+  assert.equal(s.received, 10000);
+  assert.equal(s.unreceived, 70000);
+  assert.equal(s.progress, 13);
+  assert.equal(s.paidCount, 1);
+  assert.equal(s.pendingCount, 1);
+  assert.equal(s.pendingAmount, 10000);
+  assert.equal(s.waitPayCount, 2);
+  assert.equal(s.waitPayAmount, 60000);
+  assert.equal(s.unpaidCount, 3);
+  const summary = (await t.ok('g1', 'groups.get', { id: g.id })).productSummary;
+  assert.deepEqual(summary.map(p => [p.qty, p.amount]), [[9, 80000], [0, 0]]);
+});

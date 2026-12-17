@@ -232,6 +232,62 @@ test('我的：头像那列不能点进编辑，只留「个人资料」入口�
   assert.doesNotMatch(wxml, /providers/);
 });
 
+test('收款码、团主备注、统计：团主上传收款码 → 客户下单页与订单看得到 → 团主写备注、看统计', async () => {
+  const rt = createRuntime();
+  const { id, token } = await createGroupViaPage(rt);
+
+  // 团主在个人资料上传收款码（上传动作本身由开发者工具处理，这里直接放结果）
+  const profile = await rt.openPage('pages/profile/index');
+  await flush(5);
+  assert.equal(profile.data.isManager, true);
+  profile.setData({ 'form.payQrUrl': 'https://example.com/payqr.png' });
+  await profile.onSave();
+  await flush(5);
+
+  // 客户：下单页、订单详情都看到收款码；看不到团主备注卡片
+  await rt.loginAs('dev-customer-1');
+  const me = await rt.openPage('pages/profile/index');
+  await flush(5);
+  assert.equal(me.data.isManager, false);
+  const page = await rt.openPage('pages/order-create/index', { id, t: token });
+  await flush(5);
+  assert.equal(page.data.payQrUrl, 'https://example.com/payqr.png');
+  page.onPlus({ currentTarget: { dataset: { i: 0 } } });
+  page.setData({ form: { customerName: '张三', customerPhone: '13700000000', remark: '' } });
+  await page.onSubmit();
+  await flush(650);
+  const orderId = idFrom(lastNav(rt)[1]);
+  const mine = await rt.openPage('pages/order-detail/index', { id: orderId });
+  await flush(5);
+  assert.equal(mine.data.order.payQrUrl, 'https://example.com/payqr.png');
+  assert.equal(mine.data.order.canManage, false);
+
+  // 团主：写备注（弹窗带入原内容），列表卡片显示备注
+  await rt.loginAs('dev-guide');
+  const detail = await rt.openPage('pages/order-detail/index', { id: orderId });
+  await flush(5);
+  rt.setModalAnswer({ confirm: true, content: '已收现金' });
+  await detail.onEditNote();
+  await flush(5);
+  assert.equal(detail.data.order.ownerNote, '已收现金');
+  await detail.onEditNote();
+  assert.equal(rt.log.modals[rt.log.modals.length - 1].content, '已收现金');
+  await flush(5);
+  const orders = await rt.openPage('pages/orders/index');
+  await flush(5);
+  assert.equal(orders.data.list[0].ownerNote, '已收现金');
+
+  // 团单详情：统计与收款码
+  const g = await rt.openPage('pages/group-detail/index', { id });
+  await flush(5);
+  assert.equal(g.data.group.payQrUrl, 'https://example.com/payqr.png');
+  assert.equal(g.data.group.stats.buyerCount, 1);
+  assert.equal(g.data.group.waitPayText, '¥100');
+  assert.equal(g.data.group.unreceivedText, '¥100');
+  assert.equal(g.data.group.productSummary[0].amountText, '¥100');
+  rt.setModalAnswer({ confirm: true, content: '' });
+});
+
 /* ── 静态检查：WXML 绑定的事件都存在、标签配对 ─────────────────── */
 
 const pageDirs = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'app.json'), 'utf8')).pages;

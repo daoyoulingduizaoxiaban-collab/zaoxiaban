@@ -16,6 +16,17 @@
       <input class="field-input" type="number" maxlength="11" placeholder="选填" placeholder-class="placeholder" value="{{form.phone}}" data-key="phone" bindinput="onInput" />
     </view>
   </view>
+  <view class="card" wx:if="{{isManager}}">
+    <view class="card-title">我的收款码 <text class="sub">选填</text></view>
+    <view class="sub">上传微信收款码，客户在下单页与订单里会看到，方便直接转账给你。</view>
+    <view class="qr-box mt">
+      <image wx:if="{{form.payQrUrl}}" class="qr" src="{{form.payQrUrl}}" mode="aspectFit" bindtap="onPreviewQr" />
+      <view class="qr-actions">
+        <button class="btn small" bindtap="onChooseQr">{{form.payQrUrl ? '更换' : '上传收款码'}}</button>
+        <button wx:if="{{form.payQrUrl}}" class="btn small danger" bindtap="onClearQr">移除</button>
+      </view>
+    </view>
+  </view>
   <view class="sub">下单时填写的姓名与手机会自动记住，下次不用重填。</view>
 </view>
 <view class="bottom-bar" wx:if="{{state === 'ready'}}">

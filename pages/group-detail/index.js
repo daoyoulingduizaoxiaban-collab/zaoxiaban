@@ -70,6 +70,10 @@ Page({
         products: g.products.map(p => ({ ...p, tiersText: tiersText(p.tiers) })),
         receivableText: money(g.stats.receivable),
         receivedText: money(g.stats.received),
+        unreceivedText: money(g.stats.unreceived),
+        waitPayText: money(g.stats.waitPayAmount),
+        pendingText: money(g.stats.pendingAmount),
+        productSummary: g.productSummary.map(p => ({ ...p, amountText: money(p.amount) })),
       },
       qrUrl: g.qrFileId || this.data.qrUrl,
     });

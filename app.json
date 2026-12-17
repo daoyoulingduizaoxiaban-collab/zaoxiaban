@@ -42,7 +42,8 @@
   },
   "usingComponents": {
     "page-state": "/components/state/index",
-    "order-card": "/components/order-card/index"
+    "order-card": "/components/order-card/index",
+    "pay-qr": "/components/pay-qr/index"
   },
   "lazyCodeLoading": "requiredComponents",
   "style": "v2",
