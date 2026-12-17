@@ -30,6 +30,16 @@ const prompt = (title, placeholder, content = '') => new Promise((resolve) => {
   });
 });
 
+/** 送出期间显示遮罩「处理中」，防重复点击，结束一定关掉。 */
+const withLoading = async (task, title = '处理中') => {
+  wx.showLoading({ title, mask: true });
+  try {
+    return await task();
+  } finally {
+    wx.hideLoading();
+  }
+};
+
 module.exports = {
-  ok, fail, confirm, prompt,
+  ok, fail, confirm, prompt, withLoading,
 };

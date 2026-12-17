@@ -76,7 +76,7 @@ Page({
   async act(index, action, data, confirmText) {
     if (confirmText && !(await ui.confirm(confirmText))) return;
     const u = this.data.list[index];
-    const res = await api.call(action, { userId: u.id, ...data });
+    const res = await ui.withLoading(() => api.call(action, { userId: u.id, ...data }));
     if (!res.ok) return ui.fail(res.error);
     ui.ok('update');
     const card = { ...toCard(res.data), canManage: u.canManage };

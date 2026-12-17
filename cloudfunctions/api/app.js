@@ -31,22 +31,25 @@ const envFrom = (source = {}, { allowGuideList = false } = {}) => ({
 const handle = async ({ openId, action, data, db, env, now = Date.now, makeQr, dev = false }) => {
   const fn = ACTIONS[action];
   if (!fn) return { ok: false, error: '操作不存在' };
+  const t0 = Date.now();
+  // 开发者工具送来 dev 时附上伺服器端耗时（毫秒），用来区分网络慢还是后端慢
+  const timed = res => (dev ? { ...res, ms: Date.now() - t0 } : res);
   try {
     const ctx = { openId, db, env, now, makeQr };
     if (action !== 'auth.login') {
       const found = openId ? await db.find('users', { openId }, { limit: 1 }) : [];
       ctx.user = found[0] || null;
-      if (!ctx.user) return { ok: false, error: '请重新打开小程序', relogin: true };
+      if (!ctx.user) return timed({ ok: false, error: '请重新打开小程序', relogin: true });
     }
     const result = await fn(ctx, data || {});
-    return { ok: true, data: result };
+    return timed({ ok: true, data: result });
   } catch (err) {
-    if (err instanceof AppError) return { ok: false, error: err.message };
+    if (err instanceof AppError) return timed({ ok: false, error: err.message });
     console.error('[api]', action, err);
     const res = { ok: false, error: '系统繁忙，请稍后重试' };
     // 开发者工具送来 dev 才附上真正原因，方便查错；正式版不附
     if (dev) res.debug = String((err && (err.errMsg || err.message)) || err).slice(0, 300);
-    return res;
+    return timed(res);
   }
 };
 

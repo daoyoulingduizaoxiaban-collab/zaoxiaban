@@ -21,7 +21,10 @@ Page({
   },
 
   async step(name, action, data, check) {
+    const t0 = Date.now();
     const res = await api.call(action, data);
+    // 记录每一步耗时（含网络与云函数），写回结果时一并存下，做效能前后对照
+    this.times = (this.times || []).concat(`${name.slice(0, 3)}${Date.now() - t0}/${res.ms == null ? '-' : res.ms}`);
     if (!res.ok) { this.log(name, false, `${res.error}${res.debug ? ` | ${res.debug}` : ''}`); return null; }
     const problem = check ? check(res.data) : '';
     this.log(name, !problem, problem || '');
@@ -66,7 +69,11 @@ Page({
     // 把结果写进测试团单介绍，主控台看不到时也能从资料库读回
     const fails = this.data.lines.filter(l => l.startsWith('FAIL')).map(l => l.slice(5, 40));
     const summary = `自测结果 通过${this.data.lines.length - fails.length} 失败${fails.length}${fails.length ? `：${fails.join('；')}` : ''}`;
-    await this.step('写入结果', 'groups.save', { ...payload, id: g.id, description: summary.slice(0, 200) });
+    const timing = `总/后端ms ${this.times.join(' ')}`;
+    console.log('[selftest]', timing);
+    await this.step('写入结果', 'groups.save', {
+      ...payload, id: g.id, description: summary.slice(0, 200), notice: timing.slice(0, 200),
+    });
     await this.step('清除测试团单', 'groups.remove', { id: g.id });
     return this.finish();
   },

@@ -41,8 +41,10 @@ Page({
       this.setData({ pageState: this.data.state, pageStateText: this.data.stateText });
       return;
     }
-    await this.loadGroup();
+    // 团单与订单列表并行载入；小程序码要等团单回来才知道有没有现成的
+    const groupLoaded = this.loadGroup();
     this.loadOrders(true);
+    await groupLoaded;
     this.ensureQr();
   },
 
@@ -110,7 +112,7 @@ Page({
     const open = g.status !== 'open';
     const ok = await ui.confirm(open ? '重新开放后，客户可以继续下单。' : '停止后客户不能再下单（你仍可代客下单）。', { title: open ? '开放收单' : '停止收单' });
     if (!ok) return;
-    const res = await api.call('groups.setStatus', { id: this.id, status: open ? 'open' : 'closed' });
+    const res = await ui.withLoading(() => api.call('groups.setStatus', { id: this.id, status: open ? 'open' : 'closed' }));
     if (!res.ok) return ui.fail(res.error);
     ui.ok('update');
     getApp().markDirty('groups');
@@ -149,7 +151,7 @@ Page({
       ? `还有 ${unpaid} 笔订单没有收款！删除后团单从列表消失，订单资料会保留。确定要删除吗？`
       : '删除后团单从列表消失，订单资料会保留。';
     if (!(await ui.confirm(second, { title: unpaid ? '注意：有未收款订单' : '再次确认', danger: true, confirmText: '确定删除' }))) return;
-    const res = await api.call('groups.remove', { id: this.id });
+    const res = await ui.withLoading(() => api.call('groups.remove', { id: this.id }));
     if (!res.ok) return ui.fail(res.error);
     ui.ok('remove');
     getApp().markDirty('groups', 'orders');
@@ -164,8 +166,7 @@ Page({
   },
 
   async onPullDownRefresh() {
-    await this.loadGroup();
-    await this.loadOrders(true);
+    await Promise.all([this.loadGroup(), this.loadOrders(true)]);
     wx.stopPullDownRefresh();
   },
 

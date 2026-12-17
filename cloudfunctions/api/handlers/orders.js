@@ -125,16 +125,17 @@ const create = async (ctx, data) => {
     updatedAt: at,
   };
   await db.add('orders', order);
-  if (!proxy) {
-    await db.update('users', user._id, { contactName: customerName, contactPhone: customerPhone, updatedAt: at });
-  }
-  await log(ctx, {
+  // 回存联络资料与写操作记录并行
+  await Promise.all([
+    proxy ? null : db.update('users', user._id, { contactName: customerName, contactPhone: customerPhone, updatedAt: at }),
+    log(ctx, {
     action: proxy ? '代客下单' : '下单',
     targetType: '订单',
     targetId: order._id,
-    summary: `${g.title}｜${proxy ? `代 ${customerName}（${customerPhone.slice(0, 3)}****${customerPhone.slice(-4)}）` : customerName}｜¥${total / 100}`,
-    visibleTo: [g.ownerId],
-  });
+      summary: `${g.title}｜${proxy ? `代 ${customerName}（${customerPhone.slice(0, 3)}****${customerPhone.slice(-4)}）` : customerName}｜¥${total / 100}`,
+      visibleTo: [g.ownerId],
+    }),
+  ]);
   return toClient(order, user, isGroupManager);
 };
 
@@ -204,14 +205,17 @@ const amountOf = (value, max, label) => {
 const commit = async (ctx, o, patch, entry, logAction) => {
   const at = ctx.now();
   const next = { ...patch, history: [...(o.history || []), entry], updatedAt: at };
-  await ctx.db.update('orders', o._id, next);
-  await log(ctx, {
-    action: logAction,
-    targetType: '订单',
-    targetId: o._id,
-    summary: `${o.groupTitle}｜${o.customerName}｜¥${o.total / 100}`,
-    visibleTo: [o.groupOwnerId],
-  });
+  // 写订单与写操作记录互不依赖，并行省一次资料库往返
+  await Promise.all([
+    ctx.db.update('orders', o._id, next),
+    log(ctx, {
+      action: logAction,
+      targetType: '订单',
+      targetId: o._id,
+      summary: `${o.groupTitle}｜${o.customerName}｜¥${o.total / 100}`,
+      visibleTo: [o.groupOwnerId],
+    }),
+  ]);
   const canManage = canManageGroup(ctx.user, { ownerId: o.groupOwnerId }, at);
   return toClient({ ...o, ...next }, ctx.user, canManage);
 };
@@ -283,14 +287,16 @@ const setNote = async (ctx, data) => {
   if (!canManage) fail(MSG.denied);
   const ownerNote = text(data.ownerNote, { label: '团主备注', max: 100 });
   const at = ctx.now();
-  await ctx.db.update('orders', o._id, { ownerNote, updatedAt: at });
-  await log(ctx, {
-    action: '修改团主备注',
-    targetType: '订单',
-    targetId: o._id,
-    summary: `${o.groupTitle}｜${o.customerName}｜${ownerNote || '（清空）'}`,
-    visibleTo: [o.groupOwnerId],
-  });
+  await Promise.all([
+    ctx.db.update('orders', o._id, { ownerNote, updatedAt: at }),
+    log(ctx, {
+      action: '修改团主备注',
+      targetType: '订单',
+      targetId: o._id,
+      summary: `${o.groupTitle}｜${o.customerName}｜${ownerNote || '（清空）'}`,
+      visibleTo: [o.groupOwnerId],
+    }),
+  ]);
   return toClient({ ...o, ownerNote, updatedAt: at }, ctx.user, true);
 };
 

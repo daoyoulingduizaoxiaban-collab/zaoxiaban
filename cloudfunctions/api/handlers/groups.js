@@ -154,8 +154,20 @@ const list = async (ctx, data) => {
     data.status === 'open' || data.status === 'closed' ? { status: data.status } : null,
     keywordWhere(data.keyword, ['title']),
   );
-  const res = await page(db, 'groups', where, data);
-  const orders = await ordersOfGroups(db, res.list.map(g => g._id));
+  const first = !Number(data.skip);
+  const orderScope = isAdmin(user)
+    ? { groupDeleted: false }
+    : { groupOwnerId: user._id, groupDeleted: false };
+  // 团单分页、第一页的总览（取代旧的数据中心页）彼此不依赖，并行查询
+  const [res, allOrders, openCount] = await Promise.all([
+    page(db, 'groups', where, data),
+    first ? db.findAll('orders', orderScope) : null,
+    first ? db.count('groups', { ...scope, status: 'open' }) : 0,
+  ]);
+  const ids = res.list.map(g => g._id);
+  const orders = allOrders
+    ? allOrders.filter(o => ids.includes(o.groupId))
+    : await ordersOfGroups(db, ids);
   const result = {
     hasMore: res.hasMore,
     list: res.list.map(g => ({
@@ -163,28 +175,18 @@ const list = async (ctx, data) => {
       stats: statsOf(orders.filter(o => o.groupId === g._id)),
     })),
   };
-  if (!Number(data.skip)) {
-    // 第一页附上总览（取代旧的数据中心页）。
-    const orderScope = isAdmin(user)
-      ? { groupDeleted: false }
-      : { groupOwnerId: user._id, groupDeleted: false };
-    const allOrders = await db.findAll('orders', orderScope);
-    result.summary = {
-      ...statsOf(allOrders),
-      openCount: await db.count('groups', { ...scope, status: 'open' }),
-    };
-  }
+  if (first) result.summary = { ...statsOf(allOrders), openCount };
   return result;
 };
 
 const get = async (ctx, data) => {
   const g = await loadManaged(ctx, data.id);
-  const orders = await ctx.db.findAll('orders', { groupId: g._id });
+  const [orders, payQrUrl] = await Promise.all([
+    ctx.db.findAll('orders', { groupId: g._id }),
+    ownerPayQr(ctx.db, g.ownerId),
+  ]);
   return {
-    ...managerView(g),
-    stats: statsOf(orders),
-    productSummary: productSummary(g, orders),
-    payQrUrl: await ownerPayQr(ctx.db, g.ownerId),
+    ...managerView(g), stats: statsOf(orders), productSummary: productSummary(g, orders), payQrUrl,
   };
 };
 
@@ -198,9 +200,11 @@ const save = async (ctx, data) => {
     const g = await loadManaged(ctx, data.id);
     const products = await normalizeProducts(ctx, data.products, g.products);
     const patch = { ...fields, products, updatedAt: at };
-    await db.update('groups', g._id, patch);
-    if (g.title !== fields.title) await db.updateMany('orders', { groupId: g._id }, { groupTitle: fields.title });
-    await log(ctx, { action: '编辑团单', targetType: '团单', targetId: g._id, summary: fields.title, visibleTo: [g.ownerId] });
+    await Promise.all([
+      db.update('groups', g._id, patch),
+      g.title !== fields.title ? db.updateMany('orders', { groupId: g._id }, { groupTitle: fields.title }) : null,
+      log(ctx, { action: '编辑团单', targetType: '团单', targetId: g._id, summary: fields.title, visibleTo: [g.ownerId] }),
+    ]);
     return managerView({ ...g, ...patch });
   }
 
@@ -222,10 +226,12 @@ const save = async (ctx, data) => {
     createdAt: at,
     updatedAt: at,
   };
-  await db.add('groups', doc);
-  await log(ctx, {
-    action: data.copyFrom ? '复制开团' : '开团', targetType: '团单', targetId: doc._id, summary: fields.title,
-  });
+  await Promise.all([
+    db.add('groups', doc),
+    log(ctx, {
+      action: data.copyFrom ? '复制开团' : '开团', targetType: '团单', targetId: doc._id, summary: fields.title,
+    }),
+  ]);
   return managerView(doc);
 };
 
@@ -234,10 +240,12 @@ const setStatus = async (ctx, data) => {
   const g = await loadManaged(ctx, data.id);
   const status = data.status === 'open' ? 'open' : 'closed';
   if (status === 'open' && g.closeAt <= now()) fail('收单截止时间已过，请先编辑团单修改截止时间');
-  await db.update('groups', g._id, { status, updatedAt: now() });
-  await log(ctx, {
-    action: status === 'open' ? '开放收单' : '停止收单', targetType: '团单', targetId: g._id, summary: g.title, visibleTo: [g.ownerId],
-  });
+  await Promise.all([
+    db.update('groups', g._id, { status, updatedAt: now() }),
+    log(ctx, {
+      action: status === 'open' ? '开放收单' : '停止收单', targetType: '团单', targetId: g._id, summary: g.title, visibleTo: [g.ownerId],
+    }),
+  ]);
   return managerView({ ...g, status });
 };
 
@@ -245,10 +253,12 @@ const remove = async (ctx, data) => {
   const { db, now } = ctx;
   const g = await loadManaged(ctx, data.id);
   const at = now();
-  await db.update('groups', g._id, { deleted: true, deletedAt: at, updatedAt: at });
-  // 订单保留（客户付过钱的记录不能消失），只标记所属团单已删除。
-  await db.updateMany('orders', { groupId: g._id }, { groupDeleted: true });
-  await log(ctx, { action: '删除团单', targetType: '团单', targetId: g._id, summary: g.title, visibleTo: [g.ownerId] });
+  // 订单保留（客户付过钱的记录不能消失），只标记所属团单已删除。三个写入并行。
+  await Promise.all([
+    db.update('groups', g._id, { deleted: true, deletedAt: at, updatedAt: at }),
+    db.updateMany('orders', { groupId: g._id }, { groupDeleted: true }),
+    log(ctx, { action: '删除团单', targetType: '团单', targetId: g._id, summary: g.title, visibleTo: [g.ownerId] }),
+  ]);
   return { id: g._id };
 };
 
@@ -270,13 +280,19 @@ const resolveCustomerAccess = async (ctx, data) => {
   const { db, user, now } = ctx;
   assertActive(user);
   const token = String(data.token || data.scene || '');
+  const mine = groupId => db.find('orders', { groupId, buyerId: user._id }, { orderBy: ['createdAt', 'desc'], limit: 50 });
   let g = null;
-  if (data.id) g = await db.get('groups', String(data.id));
-  else if (token) g = (await db.find('groups', { shareToken: token }, { limit: 1 }))[0] || null;
+  let myOrders;
+  if (data.id) {
+    // 有团单编号时，团单与自己的订单并行查
+    [g, myOrders] = await Promise.all([db.get('groups', String(data.id)), mine(String(data.id))]);
+  } else if (token) {
+    g = (await db.find('groups', { shareToken: token }, { limit: 1 }))[0] || null;
+  }
   if (!g) fail('链接无效或团单不存在');
+  if (!myOrders) myOrders = await mine(g._id);
 
   const isGroupManager = canManageGroup(user, g, now());
-  const myOrders = await db.find('orders', { groupId: g._id, buyerId: user._id }, { orderBy: ['createdAt', 'desc'], limit: 50 });
   const tokenOk = Boolean(token) && token === g.shareToken;
   if (!isGroupManager && !tokenOk && !myOrders.length) fail('链接无效或已失效，请向团主索取新的链接');
   if (g.deleted && !myOrders.length) fail('该团单已被团主删除');

@@ -54,7 +54,7 @@ Page({
   async run(action, data, kind = 'update') {
     if (this.data.busy) return false;
     this.setData({ busy: true });
-    const res = await api.call(action, { id: this.id, ...data });
+    const res = await ui.withLoading(() => api.call(action, { id: this.id, ...data }));
     this.setData({ busy: false });
     if (!res.ok) {
       ui.fail(res.error);

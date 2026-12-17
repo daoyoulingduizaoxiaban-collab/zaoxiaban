@@ -548,6 +548,9 @@ test('非預期錯誤：一般只回通用訊息；開發者工具才附原因',
   assert.equal(plain.debug, undefined);
   const dev = await handle({ openId: 'x', action: 'groups.list', data: {}, db: boom, env, dev: true });
   assert.match(dev.debug, /boom detail/);
+  // 效能量测：开发者工具才附伺服器端耗时
+  assert.equal(plain.ms, undefined);
+  assert.equal(typeof dev.ms, 'number');
 });
 
 /* ── 2026-12-17 OWNER 流程對齊：收款碼、团主备注、每团统计 ── */
