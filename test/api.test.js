@@ -524,3 +524,26 @@ test('小程序端 utils/rules.js 与云端 lib/rules.js 逐字相同', () => {
   const b = fs.readFileSync(path.join(root, 'utils/rules.js'), 'utf8');
   assert.equal(b, a);
 });
+
+test('舊版用戶資料：登入時轉成新格式，身分與名稱保留', async () => {
+  const t = setup({});
+  await t.db.add('users', {
+    _id: 'legacy1', openId: 'old-owner', role: 'owner', roles: ['customer', 'owner'],
+    displayName: 'Ivy', name: 'Ivy', phone: '13800000000', status: 'approved',
+    createdAt: new Date('2026-07-30T12:50:59.302Z'), updatedAt: new Date('2026-08-25T13:44:11.493Z'),
+    roleExpiresAt: '', deletedAt: null,
+  });
+  const me = await t.ok('old-owner', 'auth.login');
+  assert.equal(me.id, 'legacy1');
+  assert.equal(me.isOwner, true);
+  assert.equal(me.status, 'active');
+  assert.equal(me.nickname, 'Ivy');
+  assert.equal(me.createdAt, Date.parse('2026-07-30T12:50:59.302Z'));
+  const saved = await t.db.get('users', 'legacy1');
+  assert.equal(typeof saved.updatedAt, 'number');
+  assert.equal(saved.guideApplication.status, 'none');
+  assert.equal(saved.guideExpiresAt, 0);
+  // 新人登入不會再被當成第一個人而升成 owner
+  const other = await t.ok('newbie', 'auth.login');
+  assert.equal(other.isOwner, false);
+});

@@ -30,6 +30,34 @@ const toClient = (user, now) => ({
   createdAt: user.createdAt,
 });
 
+/** 時間轉毫秒：相容舊版存的 Date 物件、匯出格式 {$date}、字串。 */
+const toMs = (v) => {
+  if (typeof v === 'number') return v;
+  if (v instanceof Date) return v.getTime();
+  if (v && typeof v === 'object' && v.$date) return Date.parse(v.$date) || 0;
+  if (typeof v === 'string' && v) return Date.parse(v) || 0;
+  return 0;
+};
+
+/** 舊版（重寫前）用戶資料補成新格式，只回傳需要補的欄位；不刪舊欄位。 */
+const legacyPatch = (user) => {
+  const patch = {};
+  let roles = Array.isArray(user.roles) ? user.roles.slice() : [];
+  if (user.role && !roles.includes(user.role)) roles.push(user.role);
+  roles = roles.filter(r => ['customer', 'guide', 'admin', 'owner'].includes(r));
+  if (!roles.includes('customer')) roles.unshift('customer');
+  if (!Array.isArray(user.roles) || roles.length !== user.roles.length) patch.roles = roles;
+  if (user.nickname === undefined) patch.nickname = String(user.displayName || user.name || '');
+  if (user.status !== 'active' && user.status !== 'disabled') patch.status = 'active';
+  ['createdAt', 'updatedAt'].forEach((k) => { if (typeof user[k] !== 'number') patch[k] = toMs(user[k]); });
+  if (typeof user.guideExpiresAt !== 'number') patch.guideExpiresAt = toMs(user.roleExpiresAt || user.rolesExpireAt);
+  if (!user.guideApplication) patch.guideApplication = emptyApplication();
+  ['disabledRemark', 'contactName', 'contactPhone', 'avatarUrl', 'phone'].forEach((k) => {
+    if (typeof user[k] !== 'string') patch[k] = '';
+  });
+  return patch;
+};
+
 const addRole = (roles, role) => (roles.includes(role) ? roles : [...roles, role]);
 const removeRole = (roles, role) => roles.filter(r => r !== role);
 
@@ -43,6 +71,13 @@ const login = async (ctx) => {
   const at = now();
   const found = await db.find('users', { openId }, { limit: 1 });
   let user = found[0];
+  if (user) {
+    const patch = legacyPatch(user);
+    if (Object.keys(patch).length) {
+      await db.update('users', user._id, patch);
+      user = { ...user, ...patch };
+    }
+  }
 
   let roles = user ? [...user.roles] : ['customer'];
   if (env.ownerOpenIds.includes(openId)) roles = addRole(roles, 'owner');
