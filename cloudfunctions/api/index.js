@@ -29,6 +29,6 @@ const makeQr = async (scene, page) => {
 exports.main = async (event = {}) => {
   const { OPENID } = cloud.getWXContext();
   return handle({
-    openId: OPENID, action: event.action, data: event.data, db, env, makeQr,
+    openId: OPENID, action: event.action, data: event.data, db, env, makeQr, dev: event.dev === true,
   });
 };

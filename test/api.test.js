@@ -547,3 +547,14 @@ test('舊版用戶資料：登入時轉成新格式，身分與名稱保留', as
   const other = await t.ok('newbie', 'auth.login');
   assert.equal(other.isOwner, false);
 });
+
+test('非預期錯誤：一般只回通用訊息；開發者工具才附原因', async () => {
+  const boom = { find: async () => { throw new Error('boom detail'); } };
+  const { handle, envFrom } = require('../cloudfunctions/api/app');
+  const env = envFrom({});
+  const plain = await handle({ openId: 'x', action: 'groups.list', data: {}, db: boom, env });
+  assert.equal(plain.ok, false);
+  assert.equal(plain.debug, undefined);
+  const dev = await handle({ openId: 'x', action: 'groups.list', data: {}, db: boom, env, dev: true });
+  assert.match(dev.debug, /boom detail/);
+});

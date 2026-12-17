@@ -29,8 +29,8 @@ const createCloudDb = (cloud) => {
     const parts = [];
     const plain = {};
     Object.keys(where).forEach((key) => {
-      if (key === '$or') parts.push(_.or(where.$or.map(translate)));
-      else if (key === '$and') parts.push(_.and(where.$and.map(translate)));
+      // 空阵列的 and/or 云端会报错：$and 空＝不限制；$or 空＝不加条件
+      if (key === '$or') { if (where.$or.length) parts.push(_.or(where.$or.map(translate))); } else if (key === '$and') { if (where.$and.length) parts.push(_.and(where.$and.map(translate))); }
       else plain[key] = translateValue(where[key]);
     });
     if (Object.keys(plain).length) parts.unshift(plain);

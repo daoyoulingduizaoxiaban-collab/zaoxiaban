@@ -12,7 +12,8 @@
     "pages/users/index",
     "pages/providers/index",
     "pages/provider-edit/index",
-    "pages/logs/index"
+    "pages/logs/index",
+    "pages/dev-selftest/index"
   ],
   "tabBar": {
     "custom": true,
@@ -20,9 +21,18 @@
     "selectedColor": "#0e7c86",
     "backgroundColor": "#ffffff",
     "list": [
-      { "pagePath": "pages/groups/index", "text": "团单" },
-      { "pagePath": "pages/orders/index", "text": "订单" },
-      { "pagePath": "pages/me/index", "text": "我的" }
+      {
+        "pagePath": "pages/groups/index",
+        "text": "团单"
+      },
+      {
+        "pagePath": "pages/orders/index",
+        "text": "订单"
+      },
+      {
+        "pagePath": "pages/me/index",
+        "text": "我的"
+      }
     ]
   },
   "window": {

@@ -95,6 +95,7 @@ const keywordWhere = (keyword, fields) => {
 
 const andWhere = (...parts) => {
   const list = parts.filter(Boolean);
+  if (!list.length) return {};
   return list.length === 1 ? list[0] : { $and: list };
 };
 

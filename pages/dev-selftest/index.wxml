@@ -1,0 +1,6 @@
+<view class="page">
+  <view class="card">
+    <view wx:for="{{lines}}" wx:key="*this" class="line">{{item}}</view>
+    <view wx:if="{{!done}}" class="sub">执行中…</view>
+  </view>
+</view>

@@ -29,7 +29,7 @@ const envFrom = (source = {}, { allowGuideList = false } = {}) => ({
  * @param {Function} [opts.now]
  * @param {Function} [opts.makeQr] (scene, page) => fileID；本地没有
  */
-const handle = async ({ openId, action, data, db, env, now = Date.now, makeQr }) => {
+const handle = async ({ openId, action, data, db, env, now = Date.now, makeQr, dev = false }) => {
   const fn = ACTIONS[action];
   if (!fn) return { ok: false, error: '操作不存在' };
   try {
@@ -44,7 +44,10 @@ const handle = async ({ openId, action, data, db, env, now = Date.now, makeQr })
   } catch (err) {
     if (err instanceof AppError) return { ok: false, error: err.message };
     console.error('[api]', action, err);
-    return { ok: false, error: '系统繁忙，请稍后重试' };
+    const res = { ok: false, error: '系统繁忙，请稍后重试' };
+    // 开发者工具送来 dev 才附上真正原因，方便查错；正式版不附
+    if (dev) res.debug = String((err && (err.errMsg || err.message)) || err).slice(0, 300);
+    return res;
   }
 };
 

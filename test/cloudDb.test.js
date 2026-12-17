@@ -8,8 +8,9 @@ const fakeCloud = () => {
   const _ = {
     in: v => ({ $op: 'in', v }),
     neq: v => ({ $op: 'neq', v }),
-    or: v => ({ $op: 'or', v }),
-    and: v => ({ $op: 'and', v }),
+    // 真云端对空阵列的 and/or 会报错，假的也照做
+    or: (v) => { if (!v.length) throw new Error('or: empty'); return { $op: 'or', v }; },
+    and: (v) => { if (!v.length) throw new Error('and: empty'); return { $op: 'and', v }; },
     set: v => ({ $op: 'set', v }),
   };
   let missing = true;
@@ -65,4 +66,13 @@ test('阵列包含、物件整个取代、集合不存在自动建立、文件�
   assert.ok(calls.some(c => c[0] === 'createCollection' && c[1] === 'users'));
   assert.ok(calls.some(c => c[0] === 'add' && c[2].data._id === 'u9'));
   assert.equal(await db.get('users', 'nope'), null);
+});
+
+test('沒有任何篩選條件（擁有者看全部訂單）：不產生空的 and/or', async () => {
+  const { cloud, calls } = fakeCloud();
+  const db = createCloudDb(cloud);
+  const { andWhere } = require('../cloudfunctions/api/lib/core');
+  await db.find('orders', andWhere(null, null, null));
+  await db.find('orders', { $and: [], $or: [] });
+  calls.filter(c => c[0] === 'where').forEach(c => assert.deepEqual(c[2], {}));
 });

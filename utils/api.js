@@ -24,8 +24,12 @@ const fallBackToCloud = () => {
   }
 };
 
-const callCloud = (action, data) => wx.cloud.callFunction({ name: 'api', data: { action, data } })
-  .then(res => res.result || { ok: false, error: NETWORK_ERROR })
+const callCloud = (action, data) => wx.cloud.callFunction({ name: 'api', data: { action, data, dev: config.isDevTools() } })
+  .then((res) => {
+    const r = res.result || { ok: false, error: NETWORK_ERROR };
+    if (r.debug) console.error('[api]', action, r.debug);
+    return r;
+  })
   .catch((err) => {
     console.error('[api]', action, err);
     // 开发者工具里显示真正原因（例如云函数没部署），正式版仍只显示通用提示
