@@ -28,7 +28,9 @@ const callCloud = (action, data) => wx.cloud.callFunction({ name: 'api', data: {
   .then(res => res.result || { ok: false, error: NETWORK_ERROR })
   .catch((err) => {
     console.error('[api]', action, err);
-    return { ok: false, error: NETWORK_ERROR };
+    // 开发者工具里显示真正原因（例如云函数没部署），正式版仍只显示通用提示
+    const detail = config.isDevTools() && err && (err.errMsg || err.message);
+    return { ok: false, error: detail ? `云函数呼叫失败：${String(detail).slice(0, 120)}` : NETWORK_ERROR };
   });
 
 /** 回传 { ok, data, error }，不抛错。 */
