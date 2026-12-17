@@ -25,8 +25,19 @@ const getEnvVersion = () => {
   return envVersion;
 };
 
-/** 只有开发者工具里才显示开发工具、才允许连本机（真机连不到 localhost）。 */
-const isDevTools = () => getEnvVersion() === 'develop';
+/**
+ * 只有开发者工具的模拟器里才显示开发工具、才允许连本机。
+ * 手机预览与真机调试的 envVersion 也是 develop，但连不到电脑上的本机后端，所以要再看平台。
+ */
+const isDevTools = () => {
+  if (getEnvVersion() !== 'develop') return false;
+  try {
+    const info = wx.getDeviceInfo ? wx.getDeviceInfo() : wx.getSystemInfoSync();
+    return info.platform === 'devtools';
+  } catch (err) {
+    return false;
+  }
+};
 
 const getBackend = () => {
   if (!isDevTools()) return 'cloud';

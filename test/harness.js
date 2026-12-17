@@ -28,6 +28,7 @@ const createRuntime = ({ now = Date.now } = {}) => {
 
   global.wx = {
     getAccountInfoSync: () => ({ miniProgram: { envVersion: 'develop' } }),
+    getDeviceInfo: () => ({ platform: 'devtools' }),
     getStorageSync: k => storage[k],
     setStorageSync: (k, v) => { storage[k] = v; },
     request: ({ url, data, header, success, fail }) => {

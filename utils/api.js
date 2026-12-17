@@ -10,9 +10,19 @@ const callLocal = (action, data) => new Promise((resolve) => {
     data: { action, data },
     header: { 'x-dev-openid': config.getDevOpenId() },
     success: res => resolve(res.data || { ok: false, error: NETWORK_ERROR }),
-    fail: () => resolve({ ok: false, error: '连不上本地后端，请先执行 npm run local' }),
+    fail: () => resolve(null),
   });
 });
+
+let fellBack = false;
+/** 本机后端没开时自动切回云端，不让人卡在「连不上」。 */
+const fallBackToCloud = () => {
+  config.setBackend('cloud');
+  if (!fellBack) {
+    fellBack = true;
+    wx.showToast({ title: '本地后端未启动，已切回云端', icon: 'none' });
+  }
+};
 
 const callCloud = (action, data) => wx.cloud.callFunction({ name: 'api', data: { action, data } })
   .then(res => res.result || { ok: false, error: NETWORK_ERROR })
@@ -22,7 +32,14 @@ const callCloud = (action, data) => wx.cloud.callFunction({ name: 'api', data: {
   });
 
 /** 回传 { ok, data, error }，不抛错。 */
-const call = (action, data = {}) => (config.getBackend() === 'local' ? callLocal(action, data) : callCloud(action, data));
+const call = async (action, data = {}) => {
+  if (config.getBackend() === 'local') {
+    const res = await callLocal(action, data);
+    if (res) return res;
+    fallBackToCloud();
+  }
+  return callCloud(action, data);
+};
 
 const extOf = (path) => {
   const m = /\.[a-z0-9]+$/i.exec(path || '');
