@@ -51,7 +51,7 @@
     <block wx:if="{{showProducts}}">
       <view class="sum-row col" wx:for="{{group.products}}" wx:key="id">
         <view class="strong">{{item.title}}</view>
-        <view class="sub">{{item.tiersText}}<text wx:if="{{item.provider}}"> · {{item.provider.name}}</text></view>
+        <view class="sub">{{item.tiersText}}<text wx:if="{{item.providerName}}"> · 供应商：{{item.providerName}}</text></view>
       </view>
     </block>
   </view>

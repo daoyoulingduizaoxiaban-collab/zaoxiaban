@@ -36,7 +36,6 @@ Page({
     await this.step('首页：团单列表', 'groups.list', {});
     await this.step('订单列表（本团）', 'orders.list', { scope: 'manage' });
     await this.step('订单列表（我下的）', 'orders.list', { scope: 'mine' });
-    await this.step('供应商列表', 'providers.list', {});
     await this.step('操作记录', 'logs.list', {});
     if (me.isAdmin) await this.step('用户管理', 'users.list', {});
 

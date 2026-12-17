@@ -56,9 +56,7 @@
     </view>
     <view class="field">
       <text class="field-label">供应商</text>
-      <picker range="{{providerNames}}" data-i="{{i}}" bindchange="onProvider">
-        <view class="pick {{p.providerName ? '' : 'placeholder'}}">{{p.providerName || '不指定（选填）'}}</view>
-      </picker>
+      <input class="field-input" maxlength="30" placeholder="选填，例如：拉萨特产行" placeholder-class="placeholder" value="{{p.providerName}}" data-i="{{i}}" data-key="providerName" bindinput="onProductInput" />
     </view>
     <view class="field-col">
       <text>图片 <text class="sub">选填，最多 3 张</text></text>

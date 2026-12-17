@@ -10,8 +10,6 @@
     "pages/profile/index",
     "pages/guide-apply/index",
     "pages/users/index",
-    "pages/providers/index",
-    "pages/provider-edit/index",
     "pages/logs/index",
     "pages/dev-selftest/index"
   ],

@@ -45,7 +45,8 @@ const productForClient = p => ({
   title: p.title,
   tiers: p.tiers,
   images: p.images || [],
-  provider: p.provider ? { id: p.provider.id, name: p.provider.name, contact: p.provider.contact } : null,
+  // 供应商只是开团时手填的名称；旧格式（供应商快照物件）也读得出名称
+  providerName: p.providerName || (p.provider && p.provider.name) || '',
 });
 
 const baseView = g => ({
@@ -74,11 +75,9 @@ const managerView = g => ({
 /* ── 校验 ─────────────────────────────────────────── */
 
 const normalizeProducts = async (ctx, input, existing = []) => {
-  const { db, user } = ctx;
   if (!Array.isArray(input) || !input.length) fail('请至少添加一件商品');
   if (input.length > 50) fail('一个团单最多 50 件商品');
   const oldById = new Map(existing.map(p => [p.id, p]));
-  const providerCache = new Map();
 
   const result = [];
   for (let i = 0; i < input.length; i += 1) {
@@ -90,20 +89,8 @@ const normalizeProducts = async (ctx, input, existing = []) => {
     const pics = images(raw.images, 3, `「${title}」的图片`);
     const old = typeof raw.id === 'string' ? oldById.get(raw.id) : null;
 
-    let provider = null;
-    const providerId = String(raw.providerId || '');
-    if (providerId) {
-      if (old && old.provider && old.provider.id === providerId) {
-        provider = old.provider; // 沿用快照：供应商之后停用也不影响已建团单
-      } else {
-        if (!providerCache.has(providerId)) providerCache.set(providerId, await db.get('providers', providerId));
-        const p = providerCache.get(providerId);
-        if (!p || p.active === false) fail(`「${title}」选择的供应商已停用，请重新选择`);
-        if (!isAdmin(user) && p.ownerId !== user._id) fail(MSG.denied);
-        provider = { id: p._id, name: p.name, contact: p.contact };
-      }
-    }
-    result.push({ id: old ? old.id : newId(), title, tiers, images: pics, provider });
+    const providerName = text(raw.providerName, { label: `「${title}」的供应商`, max: 30 });
+    result.push({ id: old ? old.id : newId(), title, tiers, images: pics, providerName });
   }
   return result;
 };

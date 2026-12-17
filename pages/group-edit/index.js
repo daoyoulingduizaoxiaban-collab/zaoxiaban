@@ -16,7 +16,6 @@ const emptyProduct = () => ({
   title: '',
   tiers: [{ qty: '1', total: '' }],
   images: [],
-  providerId: '',
   providerName: '',
 });
 
@@ -26,8 +25,7 @@ const toFormProduct = (p, keepId) => ({
   title: p.title,
   tiers: p.tiers.map(t => ({ qty: String(t.qty), total: fenToYuan(t.total) })),
   images: p.images.slice(),
-  providerId: p.provider ? p.provider.id : '',
-  providerName: p.provider ? p.provider.name : '',
+  providerName: p.providerName || '',
 });
 
 Page({
@@ -39,7 +37,6 @@ Page({
       title: '', description: '', notice: '', departDate: '', departTime: '', closeDate: '', closeTime: '',
     },
     products: [emptyProduct()],
-    providerNames: ['不指定供应商'],
     today: '',
     saving: false,
   },
@@ -55,20 +52,12 @@ Page({
 
   async load() {
     const sourceId = this.options.id || this.options.copyFrom;
-    const [providers, source] = await Promise.all([
-      api.call('providers.list', { activeOnly: true }),
-      sourceId ? api.call('groups.get', { id: sourceId }) : Promise.resolve(null),
-    ]);
-    if (!providers.ok || (source && !source.ok)) {
-      this.setData({ state: 'error', stateText: (source && source.error) || providers.error });
+    const source = sourceId ? await api.call('groups.get', { id: sourceId }) : null;
+    if (source && !source.ok) {
+      this.setData({ state: 'error', stateText: source.error });
       return;
     }
-    // 供应商清单只取第一页（20 家）已足够开团挑选
-    this.providers = providers.data.list;
-    const patch = {
-      state: 'ready',
-      providerNames: ['不指定供应商'].concat(this.providers.map(p => p.name)),
-    };
+    const patch = { state: 'ready' };
     if (source) {
       const g = source.data;
       const copying = this.data.mode === 'copy';
@@ -134,16 +123,6 @@ Page({
     this.setData({ [`products[${i}].tiers`]: tiers });
   },
 
-  onProvider(e) {
-    const { i } = e.currentTarget.dataset;
-    const idx = Number(e.detail.value);
-    const p = idx > 0 ? this.providers[idx - 1] : null;
-    this.setData({
-      [`products[${i}].providerId`]: p ? p.id : '',
-      [`products[${i}].providerName`]: p ? p.name : '',
-    });
-  },
-
   async onAddImage(e) {
     const { i } = e.currentTarget.dataset;
     const images = this.data.products[i].images;
@@ -182,7 +161,7 @@ Page({
       const err = getTiersError(tiers);
       if (err) return { error: `「${name}」：${err}` };
       list.push({
-        id: p.id || undefined, title: p.title.trim(), tiers, images: p.images, providerId: p.providerId,
+        id: p.id || undefined, title: p.title.trim(), tiers, images: p.images, providerName: p.providerName.trim(),
       });
     }
     return {

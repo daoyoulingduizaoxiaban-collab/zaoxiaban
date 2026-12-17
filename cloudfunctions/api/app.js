@@ -4,7 +4,6 @@ const { AppError } = require('./lib/core');
 
 const ACTIONS = {
   ...require('./handlers/users').actions,
-  ...require('./handlers/providers').actions,
   ...require('./handlers/groups').actions,
   ...require('./handlers/orders').actions,
   ...require('./handlers/logs').actions,

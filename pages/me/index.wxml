@@ -2,13 +2,12 @@
   <page-state state="{{state}}" text="{{stateText}}" bind:retry="refresh" />
 
   <block wx:if="{{state === 'ready'}}">
-    <view class="card profile" bindtap="go" data-url="/pages/profile/index">
+    <view class="card profile">
       <image class="avatar" src="{{user.avatarUrl || '/static/logo/zaoxiaban.png'}}" mode="aspectFill" />
       <view class="flex1">
         <view class="name">{{user.displayName}}</view>
         <view class="sub">{{user.roleLabel}}<text wx:if="{{user.phone}}"> · {{user.phone}}</text></view>
       </view>
-      <text class="sub">编辑 ›</text>
     </view>
 
     <view class="notice" wx:if="{{user.guideExpired}}">团主资格已到期，团主功能暂停使用，请联系管理员续期。</view>
@@ -18,7 +17,6 @@
       <view class="menu-item" wx:if="{{canApply}}" bindtap="go" data-url="/pages/guide-apply/index">
         <text>申请成为团主</text><text class="sub">{{applyText}} ›</text>
       </view>
-      <view class="menu-item" wx:if="{{user.isManager}}" bindtap="go" data-url="/pages/providers/index"><text>供应商</text><text class="sub">›</text></view>
       <view class="menu-item" wx:if="{{user.isManager}}" bindtap="go" data-url="/pages/logs/index"><text>操作记录</text><text class="sub">›</text></view>
       <view class="menu-item" wx:if="{{user.isAdmin}}" bindtap="go" data-url="/pages/users/index"><text>用户管理</text><text class="sub">›</text></view>
     </view>

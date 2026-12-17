@@ -32,12 +32,11 @@ async function seed() {
     users[id] = await post(id, 'auth.login');
   }
   await post(owner, 'users.setGuide', { userId: users[guide].id, enabled: true });
-  const provider = await post(guide, 'providers.save', { name: supplier, contact: '模拟联系人' });
   const day = 86400000;
   const group = await post(guide, 'groups.save', {
     title, departAt: Date.now() + day, closeAt: Date.now() + 3 * day,
     products: [
-      { title: '星岛茶', tiers: [{ qty: 1, total: 10000 }, { qty: 6, total: 50000 }] },
+      { title: '星岛茶', providerName: supplier, tiers: [{ qty: 1, total: 10000 }, { qty: 6, total: 50000 }] },
       { title: '星岛饼', tiers: [{ qty: 1, total: 2000 }] },
       { title: '星岛糖', tiers: [{ qty: 1, total: 3000 }] },
     ],
@@ -53,7 +52,7 @@ async function seed() {
   await order(3, true);
   await post(applicant, 'guide.apply', { realName: '模拟申请人', phone: '13800000002' });
   users[customer] = await post(customer, 'auth.login');
-  return { users, group, unpaid, provider };
+  return { users, group, unpaid };
 }
 
 async function waitFor(check, message) {
@@ -78,7 +77,7 @@ async function checkPrice(page) {
   }, '七件应为 ¥600');
 }
 
-async function run(mp, { users, group, unpaid, provider }, report) {
+async function run(mp, { users, group, unpaid }, report) {
   const id = '?id=' + group.id;
   const cases = [
     [guide, 'groups', '', '.gc-title', title],
@@ -86,8 +85,6 @@ async function run(mp, { users, group, unpaid, provider }, report) {
     [guide, 'group-edit', '', '.primary', '开团'],
     [guide, 'group-edit', id, '.primary', '保存', data => assert.equal(data.form.title, title)],
     [guide, 'order-create', id + '&proxy=1', '.primary', '代客下单'],
-    [guide, 'providers', '', '.strong', supplier],
-    [guide, 'provider-edit', '?id=' + provider.id, '.primary', '保存', data => assert.equal(data.form.name, supplier)],
     [customer, 'orders', '', 'order-card', null, data => assert(data.list.some(o => o.id === unpaid.id))],
     [customer, 'order-detail', '?id=' + unpaid.id, '.big-tag', '待付款'],
     [customer, 'order-create', id + '&t=' + group.shareToken, '.g-title', title, (_, page) => checkPrice(page)],

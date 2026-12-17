@@ -196,28 +196,40 @@ test('停用帐号：页面显示停用画面', async () => {
 test('纯客户打开团主页面看到「权限不足」', async () => {
   const rt = createRuntime();
   await rt.loginAs('dev-customer-1');
-  for (const route of ['pages/groups/index', 'pages/providers/index', 'pages/logs/index', 'pages/users/index', 'pages/group-edit/index']) {
+  for (const route of ['pages/groups/index', 'pages/logs/index', 'pages/users/index', 'pages/group-edit/index']) {
     const p = await rt.openPage(route);
     await flush(5);
     assert.equal(p.data.state, 'denied', route);
   }
 });
 
-test('供应商：新增后可在开团页挑选', async () => {
+test('供应商：开团时手填名称，客户下单页看得到', async () => {
   const rt = createRuntime();
   await rt.loginAs('dev-guide');
-  const edit = await rt.openPage('pages/provider-edit/index');
-  edit.setData({ form: { name: '拉萨特产行', contact: '0891-1234567', note: '' } });
-  await edit.onSave();
-  const list = await rt.openPage('pages/providers/index');
+  const p = await rt.openPage('pages/group-edit/index');
   await flush(5);
-  assert.equal(list.data.list.length, 1);
-  const g = await rt.openPage('pages/group-edit/index');
+  p.setData({
+    form: {
+      title: '供应商团', description: '', notice: '', departDate: ymd(Date.now() + DAY), departTime: '09:00', closeDate: ymd(Date.now() + 3 * DAY), closeTime: '20:00',
+    },
+  });
+  p.setData({ 'products[0].title': '酥油茶', 'products[0].tiers[0].total': '30' });
+  p.onProductInput({ currentTarget: { dataset: { i: 0, key: 'providerName' } }, detail: { value: '拉萨特产行' } });
+  await p.onSave();
+  await flush(650);
+  const id = idFrom(lastNav(rt)[1]);
+  const detail = await rt.openPage('pages/group-detail/index', { id });
   await flush(5);
-  assert.deepEqual(g.data.providerNames, ['不指定供应商', '拉萨特产行']);
-  const logs = await rt.openPage('pages/logs/index');
+  const view = await rt.openPage('pages/order-create/index', { id, t: detail.data.group.shareToken });
   await flush(5);
-  assert.equal(logs.data.list[0].action, '新增供应商');
+  assert.equal(view.data.products[0].providerName, '拉萨特产行');
+});
+
+test('我的：头像那列不能点进编辑，只留「个人资料」入口；没有供应商入口', () => {
+  const wxml = fs.readFileSync(path.join(ROOT, 'pages/me/index.wxml'), 'utf8');
+  assert.doesNotMatch(wxml, /编辑 ›/);
+  assert.equal((wxml.match(/\/pages\/profile\/index/g) || []).length, 1);
+  assert.doesNotMatch(wxml, /providers/);
 });
 
 /* ── 静态检查：WXML 绑定的事件都存在、标签配对 ─────────────────── */

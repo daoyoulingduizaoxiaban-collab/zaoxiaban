@@ -22,7 +22,7 @@
         <view class="flex1">
           <view class="strong">{{item.title}}</view>
           <view class="sub">{{item.tiersText}}</view>
-          <view class="sub" wx:if="{{item.provider}}">供应商：{{item.provider.name}} {{item.provider.contact}}</view>
+          <view class="sub" wx:if="{{item.providerName}}">供应商：{{item.providerName}}</view>
         </view>
         <view class="stepper" wx:if="{{canOrder}}">
           <view class="step {{item.qty ? '' : 'off'}}" data-i="{{index}}" bindtap="onMinus">－</view>

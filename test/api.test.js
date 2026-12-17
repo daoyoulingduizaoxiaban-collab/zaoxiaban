@@ -469,32 +469,23 @@ test('T15 分页：120 笔订单全部拿得到', async () => {
   assert.equal(seen.size, 120);
 });
 
-test('供应商：快照进团单、停用后新团单不能选、他人供应商不能用', async () => {
+test('供应商：开团时手动填名称，客户看得到；没有供应商管理功能', async () => {
   const t = setup();
   await makeGuide(t, 'g1');
-  await makeGuide(t, 'g2', '赵团主');
-  const p = await t.ok('g1', 'providers.save', { name: '拉萨特产行', contact: '0891-1234567' });
-  const g = await makeGroup(t, 'g1', { products: [{ title: '酥油茶', tiers: [{ qty: 1, total: 3000 }], providerId: p.id }] });
-  assert.equal(g.products[0].provider.name, '拉萨特产行');
+  const g = await makeGroup(t, 'g1', { products: [{ title: '酥油茶', tiers: [{ qty: 1, total: 3000 }], providerName: '  拉萨特产行 ' }, { title: '青稞饼', tiers: [{ qty: 1, total: 1000 }] }] });
+  assert.equal(g.products[0].providerName, '拉萨特产行');
+  assert.equal(g.products[1].providerName, '');
   await t.ok('c1', 'auth.login');
   const view = await t.ok('c1', 'groups.forCustomer', { id: g.id, token: g.shareToken });
-  assert.equal(view.group.products[0].provider.contact, '0891-1234567');
-
-  assert.match(await t.err('g2', 'providers.save', { id: p.id, name: 'x', contact: 'y' }), /权限不足/);
-  assert.match(await t.err('g2', 'groups.save', {
-    title: 'x', departAt: t.now() + DAY, closeAt: t.now() + 2 * DAY, products: [{ title: 'a', tiers: [{ qty: 1, total: 100 }], providerId: p.id }],
-  }), /权限不足/);
-
-  await t.ok('g1', 'providers.setActive', { id: p.id, active: false });
+  assert.equal(view.group.products[0].providerName, '拉萨特产行');
   assert.match(await t.err('g1', 'groups.save', {
-    title: 'x', departAt: t.now() + DAY, closeAt: t.now() + 2 * DAY, products: [{ title: 'a', tiers: [{ qty: 1, total: 100 }], providerId: p.id }],
-  }), /停用/);
-  // 既有团单编辑时沿用快照，不受停用影响
-  await t.ok('g1', 'groups.save', {
-    id: g.id, title: g.title, departAt: g.departAt, closeAt: g.closeAt, products: g.products.map(x => ({ ...x, providerId: x.provider.id })),
-  });
-  assert.equal((await t.ok('g1', 'providers.list', { activeOnly: true })).list.length, 0);
-  assert.equal((await t.ok('g1', 'providers.list', {})).list.length, 1);
+    title: 'x', departAt: t.now() + DAY, closeAt: t.now() + 2 * DAY, products: [{ title: 'a', tiers: [{ qty: 1, total: 100 }], providerName: '超'.repeat(31) }],
+  }), /供应商/);
+  assert.match(await t.err('g1', 'providers.list', {}), /操作不存在/);
+  // 旧格式（供应商快照物件）仍显示名称
+  await t.db.update('groups', g.id, { products: [{ ...g.products[0], providerName: undefined, provider: { id: 'p', name: '旧供应商', contact: 'x' } }] });
+  const again = await t.ok('g1', 'groups.get', { id: g.id });
+  assert.equal(again.products[0].providerName, '旧供应商');
 });
 
 test('操作记录：团主只看自己相关，客户无权', async () => {
