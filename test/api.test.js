@@ -645,3 +645,12 @@ test('每团统计：人数依手机去重、各状态笔数金额、未收、�
   const summary = (await t.ok('g1', 'groups.get', { id: g.id })).productSummary;
   assert.deepEqual(summary.map(p => [p.qty, p.amount]), [[9, 80000], [0, 0]]);
 });
+
+test('前端錯誤回報：寫進操作記錄，管理員查得到', async () => {
+  const t = setup();
+  await t.ok('owner', 'auth.login');
+  await t.ok('c1', 'auth.login');
+  await t.ok('c1', 'diag.report', { where: 'chooseMedia:payqr', errMsg: 'fail privacy' });
+  const logs = await t.ok('owner', 'logs.list', {});
+  assert.ok(logs.list.some(l => l.action === '前端错误' && /privacy/.test(l.summary)));
+});

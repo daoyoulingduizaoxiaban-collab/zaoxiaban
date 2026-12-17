@@ -4,7 +4,17 @@ const RESULT = {
 };
 
 const ok = kind => wx.showToast({ title: RESULT[kind] || kind, icon: 'success' });
-const fail = message => wx.showToast({ title: message || '操作失败，请稍后重试', icon: 'none', duration: 2500 });
+/** 失败提示；字多时提示框会截断，改用弹窗显示完整原因。 */
+const fail = (message) => {
+  const text = message || '操作失败，请稍后重试';
+  if (text.length > 20) {
+    wx.showModal({
+      title: '提示', content: text, showCancel: false, confirmColor: '#0e7c86',
+    });
+    return;
+  }
+  wx.showToast({ title: text, icon: 'none', duration: 2500 });
+};
 
 const confirm = (content, { title = '请确认', confirmText = '确定', danger = false } = {}) => new Promise((resolve) => {
   wx.showModal({

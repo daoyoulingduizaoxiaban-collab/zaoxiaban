@@ -101,3 +101,33 @@ test('開小程式：第一次（手機沒存身分）照常等後端登入', as
   assert.equal((await p).data.id, 'u9');
   assert.equal(storage.zx_user.id, 'u9');
 });
+
+test('選照片失敗：取消不提示；其他原因丟出看得懂的說明並回報後端', async () => {
+  const storage = { zx_backend: 'cloud' };
+  const calls = [];
+  global.wx = {
+    getAccountInfoSync: () => ({ miniProgram: { envVersion: 'develop' } }),
+    getDeviceInfo: () => ({ platform: 'ios' }),
+    getStorageSync: k => storage[k],
+    setStorageSync: (k, v) => { storage[k] = v; },
+    showToast: () => {},
+    showLoading: () => {},
+    hideLoading: () => {},
+    cloud: { callFunction: ({ data }) => { calls.push(data); return Promise.resolve({ result: { ok: true, data: {} } }); } },
+  };
+  ['../utils/config', '../utils/api'].forEach(m => delete require.cache[require.resolve(m)]);
+  const api = require('../utils/api');
+
+  wx.chooseMedia = () => Promise.reject({ errMsg: 'chooseMedia:fail cancel' });
+  assert.deepEqual(await api.chooseAndUpload(1, 'payqr'), []);
+  assert.equal(calls.length, 0);
+
+  wx.chooseMedia = () => Promise.reject({ errMsg: 'chooseMedia:fail api scope is not declared in the privacy agreement', errno: 112 });
+  await assert.rejects(api.chooseAndUpload(1, 'payqr'), /隐私保护指引/);
+  assert.equal(calls[0].action, 'diag.report');
+  assert.match(calls[0].data.errMsg, /privacy/);
+
+  wx.chooseMedia = () => Promise.resolve({ tempFiles: [{ tempFilePath: 'wxfile://tmp/a.jpg' }] });
+  wx.cloud.uploadFile = () => Promise.reject({ errMsg: 'cloud.uploadFile:fail -403 permission denied' });
+  await assert.rejects(api.chooseAndUpload(1, 'payqr'), /图片上传失败：.*permission denied/);
+});

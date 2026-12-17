@@ -72,17 +72,34 @@ const uploadImage = (tempPath, folder) => {
   const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}${extOf(tempPath)}`;
   return wx.cloud.uploadFile({ cloudPath: `${folder}/${name}`, filePath: tempPath })
     .then(res => res.fileID)
-    .catch(() => { throw new Error('图片上传失败'); });
+    .catch((err) => { throw new Error(`图片上传失败：${report(`uploadFile:${folder}`, err)}`); });
 };
 
-/** 选图并上传，回传网址阵列。使用者取消回空阵列。 */
+/** 前端出错时回报后端（写进操作记录「前端错误」），手机上的问题才查得到原因。回报失败不影响使用。 */
+const report = (where, err) => {
+  const errMsg = String((err && (err.errMsg || err.message)) || err || '').slice(0, 150);
+  call('diag.report', { where, errMsg }).catch(() => {});
+  return errMsg;
+};
+
+/** 把微信给的错误转成看得懂的说明。 */
+const pickError = (errMsg) => {
+  if (/privacy|112/.test(errMsg)) return '小程序还没设定隐私保护指引，暂时不能选照片，请联系管理员';
+  if (/auth deny|authorize/.test(errMsg)) return '没有相册权限，请到微信设置里允许访问照片';
+  return `无法选择图片：${errMsg}`;
+};
+
+/** 选图并上传，回传网址阵列。使用者取消回空阵列；其他失败抛出看得懂的原因。 */
 const chooseAndUpload = async (count, folder, sizeType = 'compressed') => {
   if (count <= 0) return [];
   let picked;
   try {
     picked = await wx.chooseMedia({ count, mediaType: ['image'], sizeType: [sizeType] });
   } catch (err) {
-    return [];
+    const errMsg = String((err && err.errMsg) || err || '');
+    if (/cancel/.test(errMsg)) return [];
+    report(`chooseMedia:${folder}`, err);
+    throw new Error(pickError(errMsg));
   }
   wx.showLoading({ title: '上传中', mask: true });
   try {
@@ -94,4 +111,6 @@ const chooseAndUpload = async (count, folder, sizeType = 'compressed') => {
   }
 };
 
-module.exports = { call, uploadImage, chooseAndUpload };
+module.exports = {
+  call, uploadImage, chooseAndUpload, report,
+};

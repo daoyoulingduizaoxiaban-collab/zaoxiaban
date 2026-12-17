@@ -69,7 +69,16 @@ Page({
     // 把结果写进测试团单介绍，主控台看不到时也能从资料库读回
     const fails = this.data.lines.filter(l => l.startsWith('FAIL')).map(l => l.slice(5, 40));
     const summary = `自测结果 通过${this.data.lines.length - fails.length} 失败${fails.length}${fails.length ? `：${fails.join('；')}` : ''}`;
-    const timing = `总/后端ms ${this.times.join(' ')}`;
+    // 隐私保护指引：没在小程序后台设定时，手机上选照片会直接失败（模拟器不会）
+    const privacy = await new Promise((resolve) => {
+      if (!wx.getPrivacySetting) { resolve('无此接口'); return; }
+      wx.getPrivacySetting({
+        success: r => resolve(`指引「${r.privacyContractName || '未设定'}」需授权${r.needAuthorization ? '是' : '否'}`),
+        fail: e => resolve(`查询失败 ${e.errMsg}`),
+      });
+    });
+    console.log('[selftest] 隐私', privacy);
+    const timing = `${privacy} 总/后端ms ${this.times.join(' ')}`;
     console.log('[selftest]', timing);
     await this.step('写入结果', 'groups.save', {
       ...payload, id: g.id, description: summary.slice(0, 200), notice: timing.slice(0, 200),
