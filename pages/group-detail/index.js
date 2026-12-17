@@ -23,6 +23,7 @@ Page({
     showProducts: false,
     showSummary: true,
     qrUrl: '',
+    qrError: '',
     status: '',
     filters: FILTERS,
     // 订单列表（loadList 用 state/list 这组名称）
@@ -42,6 +43,7 @@ Page({
     }
     await this.loadGroup();
     this.loadOrders(true);
+    this.ensureQr();
   },
 
   onShow() {
@@ -115,17 +117,23 @@ Page({
     await this.loadGroup();
   },
 
-  async onQr() {
-    if (this.data.qrUrl) {
-      wx.previewImage({ urls: [this.data.qrUrl] });
-      return;
-    }
-    wx.showLoading({ title: '生成中', mask: true });
+  /** 团单页直接显示小程序码：还没生成过就在背景生成一次（之后存着重复用）。 */
+  async ensureQr() {
+    if (this.data.qrUrl || this.qrLoading) return;
+    this.qrLoading = true;
     const res = await api.call('groups.qrcode', { id: this.id });
-    wx.hideLoading();
-    if (!res.ok) return ui.fail(res.error);
-    this.setData({ qrUrl: res.data.fileId });
-    wx.previewImage({ urls: [res.data.fileId] });
+    this.qrLoading = false;
+    if (res.ok) this.setData({ qrUrl: res.data.fileId, qrError: '' });
+    else this.setData({ qrError: res.error });
+  },
+
+  onQrPreview() {
+    if (this.data.qrUrl) wx.previewImage({ urls: [this.data.qrUrl], current: this.data.qrUrl });
+  },
+
+  onQrRetry() {
+    this.setData({ qrError: '' });
+    this.ensureQr();
   },
 
   onEdit() { wx.navigateTo({ url: `/pages/group-edit/index?id=${this.id}` }); },

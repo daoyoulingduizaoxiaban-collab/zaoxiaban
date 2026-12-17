@@ -294,6 +294,23 @@ test('收款码、团主备注、统计：团主上传收款码 → 客户下单
   rt.setModalAnswer({ confirm: true, content: '' });
 });
 
+test('团单详情直接显示小程序码：本地无法生成时说明原因；已生成过就直接显示', async () => {
+  const rt = createRuntime();
+  const { id } = await createGroupViaPage(rt);
+  const local = await rt.openPage('pages/group-detail/index', { id });
+  await flush(5);
+  assert.equal(local.data.qrUrl, '');
+  assert.match(local.data.qrError, /本地测试模式无法生成小程序码/);
+  const wxml = fs.readFileSync(path.join(ROOT, 'pages/group-detail/index.wxml'), 'utf8');
+  assert.match(wxml, /客人扫码下单/);
+
+  await rt.db.update('groups', id, { qrFileId: 'cloud://env/group-qr/x.png' });
+  const cloud = await rt.openPage('pages/group-detail/index', { id });
+  await flush(5);
+  assert.equal(cloud.data.qrUrl, 'cloud://env/group-qr/x.png');
+  assert.equal(cloud.data.qrError, '');
+});
+
 /* ── 静态检查：WXML 绑定的事件都存在、标签配对 ─────────────────── */
 
 const pageDirs = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'app.json'), 'utf8')).pages;

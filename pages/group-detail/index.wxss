@@ -10,3 +10,6 @@
 .progress { height: 12rpx; border-radius: 999rpx; background: #e6ebeb; overflow: hidden; }
 .progress-bar { height: 100%; background: #0e7c86; border-radius: 999rpx; }
 .sum-amt { width: 160rpx; text-align: right; }
+.qr-card { text-align: center; }
+.qr-card .card-title { text-align: left; }
+.group-qr { width: 360rpx; height: 360rpx; display: block; margin: 8rpx auto 16rpx; }

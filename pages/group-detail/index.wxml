@@ -10,7 +10,6 @@
     <view class="g-notice pre" wx:if="{{group.notice}}">给客户的说明：{{group.notice}}</view>
     <view class="actions">
       <button class="btn small primary" open-type="share">分享给客户</button>
-      <button class="btn small" bindtap="onQr">小程序码</button>
       <button class="btn small" bindtap="onToggleStatus">{{group.status === 'open' ? '停止收单' : '开放收单'}}</button>
     </view>
     <view class="actions">
@@ -20,6 +19,19 @@
       <button class="btn small" bindtap="onCustomerView">客户视角</button>
       <button class="btn small danger" bindtap="onRemove">删除</button>
     </view>
+  </view>
+
+  <view class="card qr-card">
+    <view class="card-title">客人扫码下单</view>
+    <block wx:if="{{qrUrl}}">
+      <image class="group-qr" src="{{qrUrl}}" mode="aspectFit" show-menu-by-longpress bindtap="onQrPreview" />
+      <view class="sub">客人用微信扫这个码，直接进到本团下单页。可点开放大给客人扫，或长按保存后转发、打印。</view>
+    </block>
+    <block wx:elif="{{qrError}}">
+      <view class="sub">{{qrError}}</view>
+      <button class="btn small mt" bindtap="onQrRetry">重新生成</button>
+    </block>
+    <view wx:else class="sub">小程序码生成中…</view>
   </view>
 
   <view class="card">
