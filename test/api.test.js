@@ -559,11 +559,13 @@ const orderOf = (g, openId, phone, qty = 1, extra = {}) => ({
 test('收款码：团主在个人资料上传，团单详情、下单页、客户订单都看得到；不带栏位不会被清掉', async () => {
   const t = setup();
   await makeGuide(t, 'g1');
-  assert.match(await t.err('g1', 'me.update', { payQrUrl: 'not-a-url' }), /收款码上传未完成/);
-  const me = await t.ok('g1', 'me.update', { nickname: '王', payQrUrl: 'cloud://env/payqr/a.png' });
+  assert.match(await t.err('g1', 'me.setPayQr', { payQrUrl: 'not-a-url' }), /收款码上传未完成/);
+  await t.ok('g1', 'me.update', { nickname: '王', phone: '' });
+  const me = await t.ok('g1', 'me.setPayQr', { payQrUrl: 'cloud://env/payqr/a.png' });
   assert.equal(me.payQrUrl, 'cloud://env/payqr/a.png');
+  assert.equal(me.nickname, '王', '只存收款码，不动昵称');
   await t.ok('g1', 'me.update', { nickname: '王二' });
-  assert.equal((await t.ok('g1', 'auth.login')).payQrUrl, 'cloud://env/payqr/a.png');
+  assert.equal((await t.ok('g1', 'auth.login')).payQrUrl, 'cloud://env/payqr/a.png', '改个人资料不会清掉收款码');
 
   const g = await makeGroup(t, 'g1');
   assert.equal((await t.ok('g1', 'groups.get', { id: g.id })).payQrUrl, 'cloud://env/payqr/a.png');
@@ -574,9 +576,9 @@ test('收款码：团主在个人资料上传，团单详情、下单页、客�
   assert.equal((await t.ok('c1', 'orders.get', { id: o.id })).payQrUrl, 'cloud://env/payqr/a.png');
 
   // 团主换图，旧团单立即跟着换；移除后客户端拿到空字串
-  await t.ok('g1', 'me.update', { payQrUrl: 'cloud://env/payqr/b.png' });
+  await t.ok('g1', 'me.setPayQr', { payQrUrl: 'cloud://env/payqr/b.png' });
   assert.equal((await t.ok('c1', 'orders.get', { id: o.id })).payQrUrl, 'cloud://env/payqr/b.png');
-  await t.ok('g1', 'me.update', { payQrUrl: '' });
+  await t.ok('g1', 'me.setPayQr', { payQrUrl: '' });
   assert.equal((await t.ok('c1', 'groups.forCustomer', { id: g.id, token: g.shareToken })).payQrUrl, '');
 });
 

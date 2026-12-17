@@ -42,17 +42,30 @@ Page({
   },
 
   async onChooseQr() {
+    let url;
     try {
       // 收款码用原图，压缩后可能扫不出来
-      const [url] = await api.chooseAndUpload(1, 'payqr', 'original');
-      if (url) this.setData({ 'form.payQrUrl': url });
+      [url] = await api.chooseAndUpload(1, 'payqr', 'original');
     } catch (err) {
       ui.fail(err.message);
+      return;
     }
+    if (url) this.savePayQr(url, 'save');
   },
 
   async onClearQr() {
-    if (await ui.confirm('移除后客户看不到你的收款码，保存后生效。')) this.setData({ 'form.payQrUrl': '' });
+    if (await ui.confirm('移除后客户看不到你的收款码。')) this.savePayQr('', 'remove');
+  },
+
+  /** 收款码选完就存，不必再按下方「保存」。 */
+  async savePayQr(url, kind) {
+    wx.showLoading({ title: '保存中', mask: true });
+    const res = await api.call('me.setPayQr', { payQrUrl: url });
+    wx.hideLoading();
+    if (!res.ok) return ui.fail(res.error);
+    getApp().setUser(res.data);
+    this.setData({ 'form.payQrUrl': res.data.payQrUrl });
+    return ui.ok(kind);
   },
 
   onPreviewQr() {
@@ -65,7 +78,8 @@ Page({
     const { form } = this.data;
     if (form.phone && !isValidPhone(form.phone)) return ui.fail('手机号格式不正确');
     this.setData({ saving: true });
-    const res = await api.call('me.update', form);
+    const { nickname, phone, avatarUrl } = form;
+    const res = await api.call('me.update', { nickname, phone, avatarUrl });
     this.setData({ saving: false });
     if (!res.ok) return ui.fail(res.error);
     getApp().setUser(res.data);

@@ -240,8 +240,14 @@ test('收款码、团主备注、统计：团主上传收款码 → 客户下单
   const profile = await rt.openPage('pages/profile/index');
   await flush(5);
   assert.equal(profile.data.isManager, true);
-  profile.setData({ 'form.payQrUrl': 'https://example.com/payqr.png' });
-  await profile.onSave();
+  await profile.savePayQr('https://example.com/payqr.png', 'save');
+  assert.equal(profile.data.form.payQrUrl, 'https://example.com/payqr.png');
+  // 重新打开个人资料：收款码已存（不必再按保存），改昵称保存也不会清掉
+  const again = await rt.openPage('pages/profile/index');
+  await flush(5);
+  assert.equal(again.data.form.payQrUrl, 'https://example.com/payqr.png');
+  again.setData({ 'form.nickname': '王导' });
+  await again.onSave();
   await flush(5);
 
   // 客户：下单页、订单详情都看到收款码；看不到团主备注卡片
