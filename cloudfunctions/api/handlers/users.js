@@ -118,8 +118,8 @@ const updateMe = async (ctx, data) => {
   const { db, user, now } = ctx;
   assertActive(user);
   const nickname = text(data.nickname, { label: '昵称', max: 20 });
-  const phone = text(data.phone, { label: '手机号', max: 11 });
-  if (phone && !isValidPhone(phone)) fail('手机号格式不正确');
+  const phone = text(data.phone, { label: '手机号', max: 20 });
+  if (phone && !isValidPhone(phone)) fail('手机号只能填数字');
   const avatarUrl = String(data.avatarUrl || '');
   if (avatarUrl && !isFileUrl(avatarUrl)) fail('头像上传未完成，请重新选择');
   const patch = { nickname, phone, avatarUrl, updatedAt: now() };
@@ -146,8 +146,8 @@ const applyGuide = async (ctx, data) => {
   const app = user.guideApplication || emptyApplication();
   if (app.status === 'pending') fail('申请审核中，请耐心等待');
   const realName = text(data.realName, { label: '真实姓名', max: 20, required: true });
-  const phone = text(data.phone, { label: '手机号', max: 11, required: true });
-  if (!isValidPhone(phone)) fail('手机号格式不正确');
+  const phone = text(data.phone, { label: '手机号', max: 20, required: true });
+  if (!isValidPhone(phone)) fail('手机号只能填数字');
   const note = text(data.note, { label: '申请说明', max: 200 });
   const at = now();
   const guideApplication = { status: 'pending', realName, phone, note, submittedAt: at };

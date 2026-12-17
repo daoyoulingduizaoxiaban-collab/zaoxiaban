@@ -76,7 +76,7 @@ Page({
   async onSave() {
     if (this.data.saving) return;
     const { form } = this.data;
-    if (form.phone && !isValidPhone(form.phone)) return ui.fail('手机号格式不正确');
+    if (form.phone && !isValidPhone(form.phone)) return ui.fail('手机号只能填数字');
     this.setData({ saving: true });
     const { nickname, phone, avatarUrl } = form;
     const res = await api.call('me.update', { nickname, phone, avatarUrl });

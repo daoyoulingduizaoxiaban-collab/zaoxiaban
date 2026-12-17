@@ -91,8 +91,8 @@ const create = async (ctx, data) => {
   }
 
   const customerName = text(data.customerName, { label: '姓名', max: 20, required: true });
-  const customerPhone = text(data.customerPhone, { label: '手机号', max: 11, required: true });
-  if (!isValidPhone(customerPhone)) fail('手机号格式不正确');
+  const customerPhone = text(data.customerPhone, { label: '手机号', max: 20, required: true });
+  if (!isValidPhone(customerPhone)) fail('手机号只能填数字');
   const remark = text(data.remark, { label: '备注', max: 100 });
   const items = buildItems(g, data.items);
   const total = items.reduce((s, it) => s + it.amount, 0);

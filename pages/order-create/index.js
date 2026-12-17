@@ -134,7 +134,7 @@ Page({
     const items = products.filter(p => p.qty > 0).map(p => ({ productId: p.id, qty: p.qty }));
     if (!items.length) return ui.fail('请至少选择一件商品');
     if (!form.customerName.trim()) return ui.fail(proxy ? '请填写客户姓名' : '请填写姓名');
-    if (!isValidPhone(form.customerPhone)) return ui.fail('请填写正确的手机号');
+    if (!isValidPhone(form.customerPhone)) return ui.fail('手机号只能填数字');
     const ok = await ui.confirm(`${proxy ? `代 ${form.customerName} 下单，` : ''}共 ${this.data.pickedCount} 件，合计 ${this.data.totalText}`, { title: '确认下单' });
     if (!ok) return;
     this.setData({ submitting: true });

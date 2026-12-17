@@ -47,7 +47,7 @@
     </view>
     <view class="field">
       <text class="field-label req">手机号</text>
-      <input class="field-input" type="number" maxlength="11" placeholder="11 位手机号" placeholder-class="placeholder" value="{{form.customerPhone}}" data-key="customerPhone" bindinput="onInput" />
+      <input class="field-input" type="number" maxlength="20" placeholder="手机号（数字）" placeholder-class="placeholder" value="{{form.customerPhone}}" data-key="customerPhone" bindinput="onInput" />
     </view>
     <view class="field-col">
       <text>备注</text>

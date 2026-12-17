@@ -2,7 +2,8 @@
 // 本档是权威版本；小程序端 utils/rules.js 必须与本档逐字相同（npm test 会检查）。
 // 金额一律以「分」为单位的整数存储与计算。
 
-const PHONE_RE = /^1[3-9]\d{9}$/;
+// 手机号：OWNER 2026-12-17 决定不卡格式，只要是数字（1–20 位）
+const PHONE_RE = /^\d{1,20}$/;
 
 const isValidPhone = value => PHONE_RE.test(String(value || '').trim());
 

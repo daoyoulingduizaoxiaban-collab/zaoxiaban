@@ -46,7 +46,7 @@ Page({
     if (this.data.submitting) return;
     const { form } = this.data;
     if (!form.realName.trim()) return ui.fail('请填写真实姓名');
-    if (!isValidPhone(form.phone)) return ui.fail('请填写正确的手机号');
+    if (!isValidPhone(form.phone)) return ui.fail('手机号只能填数字');
     this.setData({ submitting: true });
     const res = await api.call('guide.apply', form);
     this.setData({ submitting: false });

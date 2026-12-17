@@ -197,7 +197,7 @@ test('手机号与数量校验', async () => {
   const g = await makeGroup(t, 'g1');
   await t.ok('c1', 'auth.login');
   const base = { groupId: g.id, token: g.shareToken, customerName: '张三' };
-  assert.match(await t.err('c1', 'orders.create', { ...base, customerPhone: '123', items: [{ productId: g.products[0].id, qty: 1 }] }), /手机号/);
+  assert.match(await t.err('c1', 'orders.create', { ...base, customerPhone: 'abc', items: [{ productId: g.products[0].id, qty: 1 }] }), /手机号/);
   assert.match(await t.err('c1', 'orders.create', { ...base, customerPhone: '13700000000', items: [{ productId: g.products[0].id, qty: 0 }] }), /至少选择/);
   assert.match(await t.err('c1', 'orders.create', { ...base, customerPhone: '13700000000', items: [{ productId: g.products[0].id, qty: 1.5 }] }), /数量不正确/);
   assert.match(await t.err('c1', 'orders.create', { ...base, customerPhone: '13700000000', items: [{ productId: 'nope', qty: 1 }] }), /移除/);
@@ -653,4 +653,19 @@ test('前端錯誤回報：寫進操作記錄，管理員查得到', async () =>
   await t.ok('c1', 'diag.report', { where: 'chooseMedia:payqr', errMsg: 'fail privacy' });
   const logs = await t.ok('owner', 'logs.list', {});
   assert.ok(logs.list.some(l => l.action === '前端错误' && /privacy/.test(l.summary)));
+});
+
+test('手機號不卡格式：任何長度的數字都收，有非數字才擋（前後端同一規則）', async () => {
+  const { isValidPhone } = require('../utils/rules');
+  ['123', '0912639963', '85291234567', '13800000000'].forEach(p => assert.equal(isValidPhone(p), true, p));
+  ['', 'abc', '0912-639', '+886912', '1'.repeat(21)].forEach(p => assert.equal(isValidPhone(p), false, p));
+  const t = setup();
+  await makeGuide(t, 'g1');
+  const g = await makeGroup(t, 'g1');
+  await t.ok('c1', 'auth.login');
+  const o = await t.ok('c1', 'orders.create', {
+    groupId: g.id, token: g.shareToken, customerName: '台湾客人', customerPhone: '0912639963', items: [{ productId: g.products[0].id, qty: 1 }],
+  });
+  assert.equal(o.customerPhone, '0912639963');
+  assert.match(await t.err('c1', 'me.update', { phone: '09-12' }), /只能填数字/);
 });
